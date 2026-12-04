@@ -5,6 +5,7 @@ import GymWorkout from "./GymWorkout.jsx";
 import GymPlans from "./GymPlans.jsx";
 import GymHistory from "./GymHistory.jsx";
 import CalendarSheet from "./CalendarSheet.jsx";
+import { MAX_PLANS } from "../lib/plans.js";
 
 const TABS = [
   { id: "workout", label: "Workout" },
@@ -12,8 +13,9 @@ const TABS = [
   { id: "plans", label: "Plans" },
 ];
 
-// The Gym page: a header with the session button, then three tabs (with a small
-// "+ Add/Edit workout plan" at the right of the tab row, which opens Plans) — Workout (log a set and the rest timer), History (strength
+// The Gym page: a header with the session button, then three tabs (with a small button at
+// the right of the tab row: "+ Add/Edit workout plan", which opens Plans, or on Plans
+// "+ Add workout plan", which opens a new plan) — Workout (log a set and the rest timer), History (strength
 // goals and past workouts) and Plans (add and edit plans; never starts a session). "Start gym session"
 // swaps the tabs for "Choose your workout" (GymPlans): your plans, where you add and edit
 // them; picking one starts the session on the Workout tab. Exercises are managed in the plan
@@ -29,6 +31,10 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
   const ids = TABS.map((t) => t.id);
   const [tab, setTab] = useState(() => loadTab(ids));
   const [choosing, setChoosing] = useState(false);
+  // The Plans tab's new-plan sheet is open (from "+ Add workout plan").
+  const [creating, setCreating] = useState(false);
+  const onPlans = tab === "plans";
+  const full = gym.plans.length >= MAX_PLANS;
   // The plan whose "Add to calendar" sheet is open, or null.
   const [calendarPlan, setCalendarPlan] = useState(null);
   const options = liftOptions(gym);
@@ -91,8 +97,15 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
         <>
           <div className="gym-tabs-row">
             <GymTabs tabs={TABS} current={tab} onChange={changeTab} />
-            <button type="button" className="accent-button gym-tabs-add" onClick={() => changeTab("plans")}>
-              + Add/Edit workout plan
+            {/* On Plans it adds a plan (only under MAX_PLANS); elsewhere it opens Plans. */}
+            <button
+              type="button"
+              className="accent-button gym-tabs-add"
+              disabled={onPlans && full}
+              title={onPlans && full ? `You can have up to ${MAX_PLANS} plans` : undefined}
+              onClick={onPlans ? () => setCreating(true) : () => changeTab("plans")}
+            >
+              {onPlans ? "+ Add workout plan" : "+ Add/Edit workout plan"}
             </button>
           </div>
 
@@ -110,7 +123,13 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
             )}
             {tab === "history" && <GymHistory gym={gym} options={options} gymActions={gymActions} />}
             {tab === "plans" && (
-              <GymPlans gym={gym} gymActions={gymActions} onCalendar={onAddEvent && setCalendarPlan} />
+              <GymPlans
+                gym={gym}
+                gymActions={gymActions}
+                onCalendar={onAddEvent && setCalendarPlan}
+                creating={creating}
+                onCreateClose={() => setCreating(false)}
+              />
             )}
           </div>
         </>

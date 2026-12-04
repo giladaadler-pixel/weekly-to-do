@@ -543,6 +543,43 @@ describe("Plans tab", () => {
     expect(tab("Plans").getAttribute("aria-selected")).toBe("true");
   });
 
+  it("on Plans the tab-row button reads + Add workout plan and opens a new plan; no button below the cards", () => {
+    gymActions.savePlan.mockClear();
+    localStorage.setItem(TAB_KEY, "plans");
+    const actions = renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] });
+    const top = () => container.querySelector(".gym-tabs-add");
+    expect(top().textContent).toBe("+ Add workout plan");
+    expect(container.querySelector("#gym-panel-plans .gym-plans-add")).toBe(null);
+    expect(container.querySelector("#gym-panel-plans .choose-workout-actions")).toBe(null);
+    act(() => top().click());
+    expect(sheet().getAttribute("aria-label")).toBe("New plan");
+    // An empty name can't be saved.
+    act(() => sheet().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(sheet().querySelector("#plan-name-error").textContent).toBe("Enter a plan name");
+    expect(gymActions.savePlan).not.toHaveBeenCalled();
+    act(() => sheetButton("Cancel").click());
+    expect(sheet()).toBe(null);
+    // Again, and save.
+    act(() => top().click());
+    typeInto(sheet().querySelector("#plan-name"), "Legs");
+    act(() => sheet().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(gymActions.savePlan).toHaveBeenCalledWith({ id: undefined, name: "Legs", exercises: [] });
+    expect(sheet()).toBe(null);
+    expect(actions.startSession).not.toHaveBeenCalled();
+    // Elsewhere it's + Add/Edit workout plan again.
+    act(() => tab("Workout").click());
+    expect(top().textContent).toBe("+ Add/Edit workout plan");
+  });
+
+  it("at 4 plans + Add workout plan is off", () => {
+    localStorage.setItem(TAB_KEY, "plans");
+    const plans = [1, 2, 3, 4].map((n) => ({ id: `p${n}`, name: `Plan ${n}`, exercises: [] }));
+    renderGym(IDLE_SESSION, timerActions(), { ...gym, plans });
+    expect(container.querySelector(".gym-tabs-add").disabled).toBe(true);
+    act(() => tab("Workout").click());
+    expect(container.querySelector(".gym-tabs-add").disabled).toBe(false);
+  });
+
   it("tapping a plan opens it for editing, never starts a session, and delete asks first", () => {
     localStorage.setItem(TAB_KEY, "plans");
     const actions = renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] });

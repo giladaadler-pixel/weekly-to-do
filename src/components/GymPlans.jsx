@@ -12,8 +12,10 @@ import PlanChooser from "./PlanChooser.jsx";
 //   Gym tabs. Tapping a card starts a session with it; also Back (onBack) and "Start without
 //   a plan". onPick(planId or null).
 // - The Plans tab (no onPick): tapping a card opens it for editing. Never starts a session.
+//   No buttons below the cards: the Gym page's "+ Add workout plan" sets creating, which
+//   opens a new plan here; onCreateClose() is called when that sheet closes (saved or not).
 // onCalendar(plan) is optional.
-export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar }) {
+export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar, creating, onCreateClose }) {
   const choosing = Boolean(onPick);
   // The plan open in the sheet: { id?, name, exercises }, or null.
   const [editing, setEditing] = useState(null);
@@ -22,6 +24,13 @@ export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar }
   const { plans } = gym;
   const full = plans.length >= MAX_PLANS;
   const newPlan = { name: "", exercises: [] };
+  // The sheet shows the plan being edited, or a new one when the page asks (creating).
+  const sheetPlan = editing ?? (creating ? newPlan : null);
+
+  function closeSheet() {
+    if (!editing) onCreateClose?.();
+    setEditing(null);
+  }
 
   function onAddEdit() {
     if (plans.length) setManaging(true);
@@ -90,16 +99,16 @@ export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar }
           ))}
         </div>
       )}
-      <div className="choose-workout-actions">
-        <button type="button" className="accent-button gym-plans-add" onClick={onAddEdit}>
-          + Add/Edit workout plan
-        </button>
-        {choosing && (
+      {choosing && (
+        <div className="choose-workout-actions">
+          <button type="button" className="accent-button gym-plans-add" onClick={onAddEdit}>
+            + Add/Edit workout plan
+          </button>
           <button type="button" className="ghost-button bordered" onClick={() => onPick(null)}>
             Start without a plan
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {managing && (
         <PlanChooser
@@ -117,16 +126,16 @@ export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar }
           onClose={() => setManaging(false)}
         />
       )}
-      {editing && (
+      {sheetPlan && (
         <PlanSheet
-          key={editing.id ?? "new"}
-          plan={editing}
+          key={sheetPlan.id ?? "new"}
+          plan={sheetPlan}
           gym={gym}
           onSave={gymActions.savePlan}
           onDelete={gymActions.deletePlan}
           onAddExercise={gymActions.addExercise}
           onForgetExercise={gymActions.forgetLift}
-          onClose={() => setEditing(null)}
+          onClose={closeSheet}
         />
       )}
     </section>
