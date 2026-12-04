@@ -111,19 +111,29 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
                   </span>
                 </>
               )}
-              {/* Phones show the short label (CSS); the aria-label is always the full one. */}
+              {/* Phones: on Plans a short "+ Add" (CSS); elsewhere the full label on two lines.
+                  The aria-label is always the full one. */}
               <button
                 type="button"
-                className="accent-button gym-tabs-add"
+                className={`accent-button gym-tabs-add${onPlans ? "" : " gym-tabs-add--edit"}`}
                 disabled={onPlans && full}
                 aria-label={onPlans ? "+ Add workout plan" : "+ Add/Edit workout plan"}
                 aria-describedby={onPlans && full ? "max-plans-note" : undefined}
                 onClick={onPlans ? () => setCreating(true) : () => changeTab("plans")}
               >
-                <span className="label-full">{onPlans ? "+ Add workout plan" : "+ Add/Edit workout plan"}</span>
-                <span className="label-short" aria-hidden="true">
-                  {onPlans ? "+ Add" : "+ Edit"}
-                </span>
+                {onPlans ? (
+                  <>
+                    <span className="label-full">+ Add workout plan</span>
+                    <span className="label-short" aria-hidden="true">
+                      + Add
+                    </span>
+                  </>
+                ) : (
+                  // On phones the two halves stack into two lines.
+                  <span className="label-full">
+                    <span>+ Add/Edit</span> <span>workout plan</span>
+                  </span>
+                )}
               </button>
             </div>
           </div>

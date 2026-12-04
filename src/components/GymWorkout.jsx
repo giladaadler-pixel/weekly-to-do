@@ -8,7 +8,7 @@ import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
 // Picked instead of a plan exercise to show the Lift dropdown.
 const OTHER_EXERCISE = "__other_exercise__";
 
-// Workout tab: the small stats, then logging a set (the main focus) beside the rest timer.
+// Workout tab: logging a set (the main focus) beside the rest timer, then the small stats.
 // With a plan (a session following one that has exercises), its exercises are big buttons
 // in plan order, each with today's set count, and the weight starts at the last one logged.
 // Logging a set always starts the rest timer. Without a plan exercise, the Lift dropdown
@@ -66,21 +66,6 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
 
   return (
     <>
-      <div className="stat-row">
-        <div className="stat-mini">
-          <span className="kicker">Sessions this week</span>
-          <span className="stat-value accent mono">{sessions}</span>
-        </div>
-        <div className="stat-mini">
-          <span className="kicker">Best bench</span>
-          <span className="stat-value mono">{bestBench ? `${bestBench} lbs` : "—"}</span>
-        </div>
-        <div className="stat-mini">
-          <span className="kicker">Sets logged</span>
-          <span className="stat-value mono">{logs.length}</span>
-        </div>
-      </div>
-
       <div className="gym-focus">
         <form className="panel glow-panel log-form gym-log" onSubmit={logSet}>
           <h2 className="gym-log-title">Log a set</h2>
@@ -147,6 +132,21 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
           </Reveal>
         </form>
         {gymSession && <RestTimer session={gymSession.session} left={gymSession.left} actions={gymSession.actions} />}
+      </div>
+
+      <div className="stat-row">
+        <div className="stat-mini">
+          <span className="kicker">Sessions this week</span>
+          <span className="stat-value accent mono">{sessions}</span>
+        </div>
+        <div className="stat-mini">
+          <span className="kicker">Best bench</span>
+          <span className="stat-value mono">{bestBench ? `${bestBench} lbs` : "—"}</span>
+        </div>
+        <div className="stat-mini">
+          <span className="kicker">Sets logged</span>
+          <span className="stat-value mono">{logs.length}</span>
+        </div>
       </div>
     </>
   );

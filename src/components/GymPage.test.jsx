@@ -79,6 +79,10 @@ describe("GymPage", () => {
     expect([...container.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Workout", "History", "Plans"]);
     expect(tab("Workout").getAttribute("aria-selected")).toBe("true");
     expect(headings()).toEqual(["Log a set", "Rest timer"]);
+    // The stats strip comes last, under the log form and rest timer.
+    const panel = container.querySelector("#gym-panel-workout");
+    expect(panel.lastElementChild.className).toBe("stat-row");
+    expect(panel.querySelector(".gym-focus").nextElementSibling.className).toBe("stat-row");
     expect(container.querySelector(".gym-plans")).toBe(null);
     expect(container.querySelector(".gym-strip")).toBe(null);
   });
@@ -530,7 +534,11 @@ describe("Plans tab", () => {
     expect(container.querySelector(".gym-header").textContent).not.toContain("Add/Edit");
     const addEdit = container.querySelector(".gym-tabs-row .gym-tabs-add");
     expect(addEdit.querySelector(".label-full").textContent).toBe("+ Add/Edit workout plan");
-    expect(addEdit.querySelector(".label-short").textContent).toBe("+ Edit");
+    expect([...addEdit.querySelectorAll(".label-full > span")].map((s) => s.textContent)).toEqual([
+      "+ Add/Edit",
+      "workout plan",
+    ]);
+    expect(addEdit.querySelector(".label-short")).toBe(null);
     expect(addEdit.getAttribute("aria-label")).toBe("+ Add/Edit workout plan");
     act(() => addEdit.click());
     expect(tab("Plans").getAttribute("aria-selected")).toBe("true");
@@ -573,7 +581,7 @@ describe("Plans tab", () => {
     // Elsewhere it's + Add/Edit workout plan again.
     act(() => tab("Workout").click());
     expect(top().getAttribute("aria-label")).toBe("+ Add/Edit workout plan");
-    expect(top().querySelector(".label-short").textContent).toBe("+ Edit");
+    expect(top().querySelector(".label-full").textContent).toBe("+ Add/Edit workout plan");
   });
 
   it("at 7 plans + Add workout plan is off, with a Max 7 plans note", () => {
