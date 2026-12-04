@@ -174,12 +174,13 @@ describe("Your workout plans", () => {
   const addButton = () => button("+ Add workout plan");
   const placeholder = () => plansSection().querySelector(".plan-new-card");
 
-  it("with no plans, says so and offers Add workout plan and a New plan cell", () => {
+  it("with no plans, says so and offers only Add workout plan", () => {
     renderGym();
     expect(plansSection().querySelector("h2").textContent).toBe("Your workout plans · 0 / 4");
     expect(plansSection().textContent).toContain("No plans yet");
     expect(addButton().disabled).toBe(false);
-    expect(placeholder().textContent).toBe("New plan");
+    expect(placeholder()).toBe(null);
+    expect(plansSection().querySelector(".plan-grid")).toBe(null);
     expect(plansSection().querySelector(".plan-card")).toBe(null);
   });
 
@@ -195,9 +196,12 @@ describe("Your workout plans", () => {
     expect(card.querySelector('[aria-label="Add Push day to calendar"]')).not.toBe(null);
   });
 
-  it("the New plan cell opens the new-plan sheet", () => {
+  it("with plans, shows just the cards and Add workout plan opens the new-plan sheet", () => {
     renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] });
-    act(() => placeholder().click());
+    expect(placeholder()).toBe(null);
+    expect(plansSection().textContent).not.toContain("No plans yet");
+    expect(plansSection().querySelector(".plan-grid").children).toHaveLength(1);
+    act(() => addButton().click());
     expect(sheet().getAttribute("aria-label")).toBe("New plan");
   });
 

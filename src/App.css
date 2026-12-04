@@ -1981,8 +1981,6 @@ summary:active {
 .plan-card-actions .accent-button { width: 100%; min-height: 44px; }
 .plan-card-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .plan-card-row .ghost-button { justify-content: center; min-height: 38px; padding: 0 0.5rem; font-size: 0.85rem; font-weight: 600; }
-.plan-new-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; min-height: 12rem; border: 1px dashed var(--border); border-radius: 16px; background: none; color: var(--muted); font: inherit; font-size: 0.9rem; cursor: pointer; }
-.plan-new-card:hover { border-color: var(--accent-line); color: var(--accent); }
 .plan-chip-wrap { display: inline-flex; align-items: center; }
 .plan-chip-wrap.own .plan-chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .plan-chip-remove { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; min-width: 1.9rem; border: 1px solid var(--border); border-left: 0; border-radius: 0 99px 99px 0; background: transparent; color: var(--muted); cursor: pointer; }
