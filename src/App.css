@@ -1608,7 +1608,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
    still on the right, when the row is too narrow. */
 .gym-tabs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }
 .gym-tabs-row > .gym-tabs { flex: 0 0 auto; }
-.gym-tabs-add { flex: none; min-height: 2.5rem; margin-left: auto; padding: 0 0.85rem; font-size: 0.8rem; white-space: nowrap; box-shadow: 0 0 12px var(--accent-glow); }
+.gym-tabs-add-wrap { display: flex; flex: none; align-items: center; gap: 0.6rem; margin-left: auto; }
+.gym-tabs-add { flex: none; min-height: 2.5rem; padding: 0 0.85rem; font-size: 0.8rem; white-space: nowrap; box-shadow: 0 0 12px var(--accent-glow); }
 .gym-tab { min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--border); border-radius: 99px; background: transparent; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
 .gym-tab:hover { border-color: var(--accent-line); color: var(--text); }
 .gym-tab[aria-selected="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }

@@ -97,16 +97,23 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
         <>
           <div className="gym-tabs-row">
             <GymTabs tabs={TABS} current={tab} onChange={changeTab} />
-            {/* On Plans it adds a plan (only under MAX_PLANS); elsewhere it opens Plans. */}
-            <button
-              type="button"
-              className="accent-button gym-tabs-add"
-              disabled={onPlans && full}
-              title={onPlans && full ? `You can have up to ${MAX_PLANS} plans` : undefined}
-              onClick={onPlans ? () => setCreating(true) : () => changeTab("plans")}
-            >
-              {onPlans ? "+ Add workout plan" : "+ Add/Edit workout plan"}
-            </button>
+            {/* On Plans it adds a plan (only under MAX_PLANS, with a note at the cap); elsewhere it opens Plans. */}
+            <div className="gym-tabs-add-wrap">
+              {onPlans && full && (
+                <span id="max-plans-note" className="muted small-text">
+                  Max {MAX_PLANS} plans
+                </span>
+              )}
+              <button
+                type="button"
+                className="accent-button gym-tabs-add"
+                disabled={onPlans && full}
+                aria-describedby={onPlans && full ? "max-plans-note" : undefined}
+                onClick={onPlans ? () => setCreating(true) : () => changeTab("plans")}
+              >
+                {onPlans ? "+ Add workout plan" : "+ Add/Edit workout plan"}
+              </button>
+            </div>
           </div>
 
           <div className="gym-panel" role="tabpanel" id={`gym-panel-${tab}`} aria-labelledby={`gym-tab-${tab}`}>

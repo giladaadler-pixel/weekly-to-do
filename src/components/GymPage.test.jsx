@@ -353,18 +353,18 @@ describe("Choose your workout: plans", () => {
     expect(sheet().getAttribute("aria-label")).toBe("New plan");
   });
 
-  it("at 4 plans Add/Edit only edits", () => {
-    openPlans({ ...gym, plans: [1, 2, 3, 4].map((n) => plan(n)) });
+  it("at 7 plans Add/Edit only edits", () => {
+    openPlans({ ...gym, plans: [1, 2, 3, 4, 5, 6, 7].map((n) => plan(n)) });
     act(() => addButton().click());
-    expect(chooser().textContent).toContain("You have 4 plans, the most you can add.");
+    expect(chooser().textContent).toContain("You have 7 plans, the most you can add.");
     expect(chooserButton("+ New plan")).toBeUndefined();
     act(() => chooserButton("Edit Plan 3").click());
     expect(sheet().getAttribute("aria-label")).toBe("Edit Plan 3");
   });
 
-  it("still shows every plan when someone already has more than 4", () => {
-    openPlans({ ...gym, plans: [1, 2, 3, 4, 5].map((n) => plan(n)) });
-    expect(plansSection().querySelectorAll(".plan-card")).toHaveLength(5);
+  it("still shows every plan when someone already has more than 7", () => {
+    openPlans({ ...gym, plans: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => plan(n)) });
+    expect(plansSection().querySelectorAll(".plan-card")).toHaveLength(8);
   });
 
   it("Add/Edit opens an empty plan; a suggestion fills in the name", () => {
@@ -571,11 +571,18 @@ describe("Plans tab", () => {
     expect(top().textContent).toBe("+ Add/Edit workout plan");
   });
 
-  it("at 4 plans + Add workout plan is off", () => {
+  it("at 7 plans + Add workout plan is off, with a Max 7 plans note", () => {
     localStorage.setItem(TAB_KEY, "plans");
-    const plans = [1, 2, 3, 4].map((n) => ({ id: `p${n}`, name: `Plan ${n}`, exercises: [] }));
+    const plans = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `p${n}`, name: `Plan ${n}`, exercises: [] }));
     renderGym(IDLE_SESSION, timerActions(), { ...gym, plans });
     expect(container.querySelector(".gym-tabs-add").disabled).toBe(true);
+    expect(container.querySelector("#max-plans-note").textContent).toBe("Max 7 plans");
+    expect(container.querySelector("#gym-panel-plans h2").textContent).toBe("Your workout plans");
+    // One deleted: it works again and the note goes.
+    renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: plans.slice(0, 6) });
+    expect(container.querySelector(".gym-tabs-add").disabled).toBe(false);
+    expect(container.querySelector("#max-plans-note")).toBe(null);
+    renderGym(IDLE_SESSION, timerActions(), { ...gym, plans });
     act(() => tab("Workout").click());
     expect(container.querySelector(".gym-tabs-add").disabled).toBe(false);
   });

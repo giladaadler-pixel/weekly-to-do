@@ -4,7 +4,7 @@
 
 // The Plans section allows adding up to this many. Only adding is capped: anyone who
 // already has more keeps them all.
-export const MAX_PLANS = 4;
+export const MAX_PLANS = 7;
 
 export const STARTER_PLANS = ["Push day", "Pull day", "Leg day", "Upper day", "Lower day", "Full body day"];
 
