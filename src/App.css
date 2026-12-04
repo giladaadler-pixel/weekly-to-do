@@ -1659,6 +1659,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .set-date { flex: 0 0 4rem; font-size: 0.75rem; }
 .set-lift { flex: 1; min-width: 0; }
 .pr-tag { padding: 0.1rem 0.4rem; border-radius: 6px; background: var(--accent); color: var(--accent-text); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.1em; }
+/* History: one card per workout, then a workout's sets by exercise. */
+.workout-list { display: flex; flex-direction: column; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.workout-card { position: relative; display: flex; flex-direction: column; gap: 0.3rem; width: 100%; box-sizing: border-box; padding: 0.85rem 2.5rem 0.85rem 1rem; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.workout-card:hover, .workout-card:focus-visible { border-color: var(--accent); }
+.workout-card-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.workout-card-name { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+.workout-card-go { position: absolute; top: 50%; right: 0.9rem; display: inline-flex; transform: translateY(-50%); color: var(--muted); }
+.workout-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.workout-back { min-height: 2.4rem; }
+.workout-detail-name { margin: 0; font-size: 1.3rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.workout-exercise { display: flex; flex-direction: column; gap: 0.25rem; }
 
 @media (max-width: 700px) {
   .day-page, .gym-page { overflow: visible; }

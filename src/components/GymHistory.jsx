@@ -1,18 +1,17 @@
 import { useState } from "react";
-import { dayLabel, formatShort } from "../lib/dates.js";
-import { bestWeight, goalProgress, recordIds } from "../lib/gym.js";
+import { formatShort } from "../lib/dates.js";
+import { bestWeight, goalProgress } from "../lib/gym.js";
 import Icon from "./Icons.jsx";
 import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
+import WorkoutHistory from "./WorkoutHistory.jsx";
 
-// History tab: strength goals (with progress) and every set logged, newest first.
+// History tab: strength goals (with progress) and past workouts, newest first.
 export default function GymHistory({ gym, options, gymActions }) {
   const goalLift = useLiftChoice();
   const [target, setTarget] = useState("");
   const [due, setDue] = useState("");
 
   const { logs, lifts } = gym;
-  const records = recordIds(logs);
-  const history = [...logs].reverse();
 
   function addGoal(e) {
     e.preventDefault();
@@ -85,33 +84,7 @@ export default function GymHistory({ gym, options, gymActions }) {
         </form>
       </section>
 
-      <section className="panel" aria-labelledby="set-history">
-        <h2 id="set-history" className="kicker">
-          Set history
-        </h2>
-        {history.length === 0 && <p className="muted">No sets logged yet. Log your first set to start tracking.</p>}
-        <ul className="set-list">
-          {history.map((l) => (
-            <li key={l.id} className="set-row">
-              <span className="mono muted set-date">
-                {dayLabel(l.date)} {Number(l.date.slice(8))}
-              </span>
-              <span className="set-lift">{l.lift}</span>
-              <span className="mono">
-                {l.weight} × {l.reps}
-              </span>
-              {records.has(l.id) && <span className="pr-tag mono">PR</span>}
-              <button
-                className="square-button small"
-                onClick={() => gymActions.removeLog(l.id)}
-                aria-label={`Remove ${l.lift} ${l.weight} × ${l.reps}`}
-              >
-                <Icon name="close" size={14} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <WorkoutHistory gym={gym} gymActions={gymActions} />
     </>
   );
 }

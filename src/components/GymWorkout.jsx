@@ -37,7 +37,8 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
     const lift = usingPlan ? picked : resolveLift(logLift, gym, e.currentTarget);
     if (!lift) return;
     const before = bestWeight(logs, lift);
-    const ok = gymActions.addLog({ lift, weight, reps });
+    // The session's plan goes on the set, so History can group it into that workout.
+    const ok = gymActions.addLog({ lift, weight, reps, ...(plan && { planId: plan.id, planName: plan.name }) });
     if (!ok) {
       setMessage("Enter a weight and reps first.");
       return;

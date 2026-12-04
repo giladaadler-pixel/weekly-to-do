@@ -1,7 +1,8 @@
 import { plansOf } from "./plans.js";
 
 // The Gym page. Saved as state.gym = { logs, lifts, customLifts, plans }.
-// A log is one set: { id, date "YYYY-MM-DD", lift, weight (lbs), reps }.
+// A log is one set: { id, date "YYYY-MM-DD", lift, weight (lbs), reps }, plus planId and
+// planName when it was logged in a session following a plan (see lib/workouts.js).
 // A lift goal is { id, lift, target (lbs), due ("" or "YYYY-MM-DD") }.
 // customLifts: exercise names typed in under "Other…", offered in the Lift dropdowns.
 // Removing one from that list leaves its sets, goals and plans alone.
@@ -43,11 +44,12 @@ export function rememberLift(customLifts, lift) {
 }
 
 // A new set, or null unless weight and reps are positive numbers.
-export function makeLog({ date, lift, weight, reps }) {
+export function makeLog({ date, lift, weight, reps, planId, planName }) {
   const w = Number(weight);
   const r = Math.round(Number(reps));
   if (!lift || !(w > 0) || !(r > 0)) return null;
-  return { id: crypto.randomUUID(), date, lift, weight: w, reps: r };
+  const log = { id: crypto.randomUUID(), date, lift, weight: w, reps: r };
+  return planId ? { ...log, planId, planName: planName ?? "" } : log;
 }
 
 // A new lift goal, or null unless the target is a positive number.

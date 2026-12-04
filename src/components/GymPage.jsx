@@ -17,7 +17,7 @@ const TABS = [
 // Exercises are managed in the plan sheet. A remembered tab that no longer exists (the old
 // Plans and Exercises tabs) opens Workout.
 // Starting a session also shows the rest timer on the Week page.
-// gymActions: { addLog({ lift, weight, reps }), removeLog(id), addLift({ lift, target, due }), removeLift(id),
+// gymActions: { addLog({ lift, weight, reps, planId?, planName? }), removeLog(id), addLift({ lift, target, due }), removeLift(id),
 //   addExercise(name), forgetLift(name), savePlan({ id?, name, exercises }), deletePlan(id) }
 // gymSession: { session, left, actions } from useGymSession
 // onToast(message): short messages ("Push day done — 9 sets", "Push day added to …").

@@ -85,7 +85,7 @@ describe("GymPage", () => {
   it("switches tabs by click and arrow keys, and remembers the last one", () => {
     renderGym();
     act(() => tab("History").click());
-    expect(headings()).toEqual(["Strength goals", "Set history"]);
+    expect(headings()).toEqual(["Strength goals", "Workout history"]);
     expect(container.querySelector('[role="tabpanel"]').getAttribute("aria-labelledby")).toBe("gym-tab-history");
     expect(localStorage.getItem(TAB_KEY)).toBe("history");
     act(() => tab("History").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
@@ -416,7 +416,13 @@ describe("Doing a workout", () => {
     act(() => exerciseButton("Bench press").click());
     typeInto(container.querySelectorAll(".gym-log input[type=number]")[1], "5");
     act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
-    expect(gymActions.addLog).toHaveBeenCalledWith({ lift: "Bench press", weight: "160", reps: "5" });
+    expect(gymActions.addLog).toHaveBeenCalledWith({
+      lift: "Bench press",
+      weight: "160",
+      reps: "5",
+      planId: "p1",
+      planName: "Push day",
+    });
     expect(actions.afterSet).toHaveBeenCalled();
     act(() => exerciseButton("Other exercise").click());
     expect(container.querySelector(".lift-field")).not.toBe(null);
@@ -453,6 +459,36 @@ describe("Week strip", () => {
       ),
     );
     expect(container.querySelector(".rest-timer--compact").textContent).toContain("Push day ·1:12");
+  });
+});
+
+describe("Workout history", () => {
+  const logs = [
+    { id: "a", date: "2026-10-27", lift: "Bench press", weight: 135, reps: 5, planId: "p1", planName: "Push day" },
+    { id: "b", date: "2026-10-27", lift: "Bench press", weight: 145, reps: 5, planId: "p1", planName: "Push day" },
+    { id: "c", date: "2026-10-28", lift: "Squat", weight: 185, reps: 5 },
+  ];
+  const g = { ...gym, logs, plans: [{ id: "p1", name: "Push day", exercises: ["Bench press"] }] };
+  const cards = () => [...container.querySelectorAll(".workout-card")];
+
+  it("lists workouts newest first and opens one to its sets, remembering the open one", () => {
+    localStorage.setItem(TAB_KEY, "history");
+    renderGym(IDLE_SESSION, timerActions(), g);
+    expect(cards().map((c) => c.querySelector(".workout-card-name").textContent)).toEqual(["Workout", "Push day"]);
+    expect(cards()[1].textContent).toContain("1 exercise · 2 sets · 1,400 lbs");
+    act(() => cards()[1].click());
+    expect(headings()).toEqual(["Strength goals", "Push day"]);
+    expect(container.querySelector("h3").textContent).toBe("Bench press");
+    expect([...container.querySelectorAll(".set-row .set-lift")].map((s) => s.textContent)).toEqual([
+      "135 × 5",
+      "145 × 5",
+    ]);
+    act(() => root.unmount());
+    root = createRoot(container);
+    renderGym(IDLE_SESSION, timerActions(), g);
+    expect(headings()).toEqual(["Strength goals", "Push day"]);
+    act(() => [...container.querySelectorAll("button")].find((b) => b.textContent.includes("Back")).click());
+    expect(cards()).toHaveLength(2);
   });
 });
 

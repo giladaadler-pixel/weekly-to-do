@@ -20,6 +20,12 @@ describe("gym", () => {
     expect(makeLog({ date: "d", lift: "Bench press", weight: "100", reps: "0" })).toBeNull();
   });
 
+  it("saves the session's plan on a set, and leaves it off without one", () => {
+    const fields = { date: "d", lift: "Bench press", weight: "165", reps: "5" };
+    expect(makeLog({ ...fields, planId: "p1", planName: "Push" })).toMatchObject({ planId: "p1", planName: "Push" });
+    expect(makeLog(fields)).not.toHaveProperty("planId");
+  });
+
   it("makes a lift goal only with a positive target", () => {
     expect(makeLiftGoal({ lift: "Bench press", target: "225" })).toMatchObject({ target: 225, due: "" });
     expect(makeLiftGoal({ lift: "Bench press", target: "x" })).toBeNull();
