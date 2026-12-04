@@ -4,7 +4,6 @@ import GymTabs, { loadTab, saveTab } from "./GymTabs.jsx";
 import GymWorkout from "./GymWorkout.jsx";
 import GymPlans from "./GymPlans.jsx";
 import GymHistory from "./GymHistory.jsx";
-import PlanChooser from "./PlanChooser.jsx";
 import CalendarSheet from "./CalendarSheet.jsx";
 
 const TABS = [
@@ -12,15 +11,17 @@ const TABS = [
   { id: "history", label: "History" },
 ];
 
-// The Gym page: a header with the session button, then two tabs — Workout (your workout
-// plans, then log a set and the rest timer) and History (strength goals and set history).
-// Exercises are managed in the plan sheet. A remembered tab that no longer exists (the old
-// Plans and Exercises tabs) opens Workout.
+// The Gym page: a header with the session button, then two tabs — Workout (log a set and
+// the rest timer) and History (strength goals and past workouts). "Start gym session"
+// swaps the tabs for "Choose your workout" (GymPlans): your plans, where you add and edit
+// them; picking one starts the session on the Workout tab. Exercises are managed in the plan
+// sheet. A remembered tab that no longer exists (the old Plans and Exercises tabs) opens Workout.
 // Starting a session also shows the rest timer on the Week page.
 // gymActions: { addLog({ lift, weight, reps, planId?, planName? }), removeLog(id), addLift({ lift, target, due }), removeLift(id),
 //   addExercise(name), forgetLift(name), savePlan({ id?, name, exercises }), deletePlan(id) }
 // gymSession: { session, left, actions } from useGymSession
 // onToast(message): short messages ("Push day done — 9 sets", "Push day added to …").
+// The Choose your workout screen isn't remembered: reopening the app shows the tabs.
 // onAddEvent(fields): puts a plan on the Day calendar (see lib/schedule.js makeEvent).
 export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast, onAddEvent }) {
   const ids = TABS.map((t) => t.id);
@@ -45,10 +46,6 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
     changeTab("workout");
   }
 
-  function onStartClick() {
-    if (gym.plans.length) setChoosing(true);
-    else startWith(null);
-  }
 
   function onEnd() {
     const n = session.setsLogged;
@@ -63,11 +60,11 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
           <span className="kicker">Training</span>
           <h1>Gym tracker</h1>
         </div>
-        {gymSession && (
+        {gymSession && !choosing && (
           <button
             type="button"
             className={active ? "ghost-button bordered" : "accent-button"}
-            onClick={active ? onEnd : onStartClick}
+            onClick={active ? onEnd : () => setChoosing(true)}
           >
             {active ? "End session" : "Start gym session"}
           </button>
@@ -80,30 +77,34 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
         </p>
       )}
 
-      <GymTabs tabs={TABS} current={tab} onChange={changeTab} />
+      {choosing ? (
+        <GymPlans
+          gym={gym}
+          gymActions={gymActions}
+          onPick={startWith}
+          onBack={() => setChoosing(false)}
+          onCalendar={onAddEvent && setCalendarPlan}
+        />
+      ) : (
+        <>
+          <GymTabs tabs={TABS} current={tab} onChange={changeTab} />
 
-      <div className="gym-panel" role="tabpanel" id={`gym-panel-${tab}`} aria-labelledby={`gym-tab-${tab}`}>
-        {tab === "workout" && (
-          <GymPlans
-            gym={gym}
-            gymActions={gymActions}
-            onStart={gymSession && ((p) => startWith(p.id))}
-            onCalendar={onAddEvent && setCalendarPlan}
-          />
-        )}
-        {tab === "workout" && (
-          <GymWorkout
-            key={plan?.id ?? "no-plan"}
-            plan={plan}
-            gym={gym}
-            todayIso={todayIso}
-            options={options}
-            gymActions={gymActions}
-            gymSession={gymSession}
-          />
-        )}
-        {tab === "history" && <GymHistory gym={gym} options={options} gymActions={gymActions} />}
-      </div>
+          <div className="gym-panel" role="tabpanel" id={`gym-panel-${tab}`} aria-labelledby={`gym-tab-${tab}`}>
+            {tab === "workout" && (
+              <GymWorkout
+                key={plan?.id ?? "no-plan"}
+                plan={plan}
+                gym={gym}
+                todayIso={todayIso}
+                options={options}
+                gymActions={gymActions}
+                gymSession={gymSession}
+              />
+            )}
+            {tab === "history" && <GymHistory gym={gym} options={options} gymActions={gymActions} />}
+          </div>
+        </>
+      )}
       {calendarPlan && (
         <CalendarSheet
           plan={calendarPlan}
@@ -113,7 +114,6 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
           onClose={() => setCalendarPlan(null)}
         />
       )}
-      {choosing && <PlanChooser plans={gym.plans} onPick={startWith} onClose={() => setChoosing(false)} />}
     </main>
   );
 }

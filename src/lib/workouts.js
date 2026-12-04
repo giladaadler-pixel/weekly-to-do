@@ -16,7 +16,8 @@ function guessPlan(lifts, plans) {
 
 // [{ key, date, planId, name, sets: [log], exercises: [{ lift, sets: [log] }], setCount, volume }],
 // newest first. Sets keep the order they were logged; exercises are in order of their first set.
-// The name is the plan's current name, else the name saved on the sets, else "Workout".
+// The name is the one saved on the sets (so renaming or deleting a plan doesn't change past
+// workouts), else the plan's name (old sets matched to a plan), else "Workout".
 export function groupWorkouts(logs, plans = []) {
   const byKey = new Map();
   const unplannedLifts = new Map();
@@ -52,7 +53,7 @@ export function groupWorkouts(logs, plans = []) {
         key,
         date,
         planId,
-        name: plan?.name || savedName || NO_PLAN,
+        name: savedName || plan?.name || NO_PLAN,
         sets,
         exercises,
         setCount: sets.length,

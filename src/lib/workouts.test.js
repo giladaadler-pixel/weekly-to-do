@@ -31,12 +31,12 @@ describe("groupWorkouts", () => {
     expect(push.volume).toBe(135 * 5 + 145 * 5 + 95 * 8);
   });
 
-  it("uses the plan's current name, else the saved name", () => {
+  it("uses the name saved on the sets, even after the plan is renamed or deleted", () => {
     const logs = [
       set("a", "2026-12-01", "Bench press", 135, 5, { planId: "push", planName: "Old push" }),
       set("b", "2026-12-02", "Squat", 185, 5, { planId: "gone", planName: "Legs" }),
     ];
-    expect(groupWorkouts(logs, plans).map((w) => w.name)).toEqual(["Legs", "Push"]);
+    expect(groupWorkouts(logs, plans).map((w) => w.name)).toEqual(["Legs", "Old push"]);
   });
 
   it("groups old sets by day as Workout, or the one plan that fits them all", () => {
