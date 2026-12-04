@@ -99,19 +99,31 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
             <GymTabs tabs={TABS} current={tab} onChange={changeTab} />
             {/* On Plans it adds a plan (only under MAX_PLANS, with a note at the cap); elsewhere it opens Plans. */}
             <div className="gym-tabs-add-wrap">
+              {/* Phones show "Max 7"; screen readers get the full note via #max-plans-note. */}
               {onPlans && full && (
-                <span id="max-plans-note" className="muted small-text">
-                  Max {MAX_PLANS} plans
-                </span>
+                <>
+                  <span className="muted small-text gym-max-note" aria-hidden="true">
+                    <span className="label-full">Max {MAX_PLANS} plans</span>
+                    <span className="label-short">Max {MAX_PLANS}</span>
+                  </span>
+                  <span id="max-plans-note" className="visually-hidden">
+                    Max {MAX_PLANS} plans
+                  </span>
+                </>
               )}
+              {/* Phones show the short label (CSS); the aria-label is always the full one. */}
               <button
                 type="button"
                 className="accent-button gym-tabs-add"
                 disabled={onPlans && full}
+                aria-label={onPlans ? "+ Add workout plan" : "+ Add/Edit workout plan"}
                 aria-describedby={onPlans && full ? "max-plans-note" : undefined}
                 onClick={onPlans ? () => setCreating(true) : () => changeTab("plans")}
               >
-                {onPlans ? "+ Add workout plan" : "+ Add/Edit workout plan"}
+                <span className="label-full">{onPlans ? "+ Add workout plan" : "+ Add/Edit workout plan"}</span>
+                <span className="label-short" aria-hidden="true">
+                  {onPlans ? "+ Add" : "+ Edit"}
+                </span>
               </button>
             </div>
           </div>

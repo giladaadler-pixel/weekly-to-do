@@ -1613,6 +1613,28 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gym-tab { min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--border); border-radius: 99px; background: transparent; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
 .gym-tab:hover { border-color: var(--accent-line); color: var(--text); }
 .gym-tab[aria-selected="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.gym-tabs-add .label-short, .gym-max-note .label-short { display: none; }
+.gym-max-note { white-space: nowrap; }
+/* Phones: tabs and a short-label button on one row, a little smaller, still 38px tall. */
+@media (max-width: 480px) {
+  .gym-tabs-row { flex-wrap: nowrap; gap: 0.4rem; }
+  .gym-tabs { flex-wrap: nowrap; gap: 0.3rem; }
+  .gym-tab { min-height: 2.375rem; padding: 0 0.65rem; font-size: 0.85rem; }
+  .gym-tabs-add-wrap { gap: 0.3rem; }
+  .gym-max-note { font-size: 0.7rem; }
+  .gym-tabs-add { min-height: 2.375rem; padding: 0 0.75rem; font-size: 0.85rem; }
+  .gym-tabs-add .label-full, .gym-max-note .label-full { display: none; }
+  .gym-tabs-add .label-short, .gym-max-note .label-short { display: inline; }
+}
+/* The smallest phones: a touch tighter still. */
+@media (max-width: 359px) {
+  .gym-tabs-row { gap: 0.3rem; }
+  .gym-tabs { gap: 0.25rem; }
+  .gym-tab { padding: 0 0.5rem; font-size: 0.8rem; }
+  .gym-tabs-add-wrap { gap: 0.25rem; }
+  .gym-tabs-add { padding: 0 0.55rem; font-size: 0.8rem; }
+  .gym-max-note { font-size: 0.68rem; }
+}
 /* Small stat row: there but quiet, so the log stays the focus. */
 .stat-row { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 0 0.25rem; }
 .stat-mini { display: flex; align-items: baseline; gap: 0.5rem; }

@@ -529,7 +529,9 @@ describe("Plans tab", () => {
     const actions = renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] });
     expect(container.querySelector(".gym-header").textContent).not.toContain("Add/Edit");
     const addEdit = container.querySelector(".gym-tabs-row .gym-tabs-add");
-    expect(addEdit.textContent).toBe("+ Add/Edit workout plan");
+    expect(addEdit.querySelector(".label-full").textContent).toBe("+ Add/Edit workout plan");
+    expect(addEdit.querySelector(".label-short").textContent).toBe("+ Edit");
+    expect(addEdit.getAttribute("aria-label")).toBe("+ Add/Edit workout plan");
     act(() => addEdit.click());
     expect(tab("Plans").getAttribute("aria-selected")).toBe("true");
     expect(localStorage.getItem(TAB_KEY)).toBe("plans");
@@ -548,7 +550,9 @@ describe("Plans tab", () => {
     localStorage.setItem(TAB_KEY, "plans");
     const actions = renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] });
     const top = () => container.querySelector(".gym-tabs-add");
-    expect(top().textContent).toBe("+ Add workout plan");
+    expect(top().querySelector(".label-full").textContent).toBe("+ Add workout plan");
+    expect(top().querySelector(".label-short").textContent).toBe("+ Add");
+    expect(top().getAttribute("aria-label")).toBe("+ Add workout plan");
     expect(container.querySelector("#gym-panel-plans .gym-plans-add")).toBe(null);
     expect(container.querySelector("#gym-panel-plans .choose-workout-actions")).toBe(null);
     act(() => top().click());
@@ -568,7 +572,8 @@ describe("Plans tab", () => {
     expect(actions.startSession).not.toHaveBeenCalled();
     // Elsewhere it's + Add/Edit workout plan again.
     act(() => tab("Workout").click());
-    expect(top().textContent).toBe("+ Add/Edit workout plan");
+    expect(top().getAttribute("aria-label")).toBe("+ Add/Edit workout plan");
+    expect(top().querySelector(".label-short").textContent).toBe("+ Edit");
   });
 
   it("at 7 plans + Add workout plan is off, with a Max 7 plans note", () => {
@@ -604,7 +609,7 @@ describe("Plans tab", () => {
   it("keeps the Add/Edit button by the tabs during a session; the header has only End session", () => {
     renderGym(startSession(IDLE_SESSION, 0, "p1"), timerActions(), { ...gym, plans: [push] });
     expect([...container.querySelectorAll(".gym-header button")].map((b) => b.textContent)).toEqual(["End session"]);
-    expect(container.querySelector(".gym-tabs-add").textContent).toBe("+ Add/Edit workout plan");
+    expect(container.querySelector(".gym-tabs-add").getAttribute("aria-label")).toBe("+ Add/Edit workout plan");
   });
 });
 
