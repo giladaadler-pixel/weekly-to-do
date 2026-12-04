@@ -79,8 +79,8 @@ export default function App() {
   const [toast, setToast] = useState(null);
   // The Sunday of the week being viewed. Not saved: the app always opens on this week.
   const [viewWeek, setViewWeek] = useState(() => weekStart(todayIso));
-  // "week" | "day" | "gym" | "accomplishments" | "notes". Not saved: the app always opens on Week.
-  const [page, setPage] = useState("week");
+  // "week" | "day" | "gym" | "accomplishments" | "notes". Not saved: the app always opens on Gym.
+  const [page, setPage] = useState("gym");
   // Gym session + rest timer (own storage key, not the main saved data).
   const gymSession = useGymSession();
   // Notes page selection: a goal id, "general", or null for its default. Not saved.

@@ -76,13 +76,13 @@ describe("backup toasts", () => {
 describe("starting page", () => {
   const current = () => container.querySelector("nav .sidebar-page[aria-current='page']");
 
-  it("opens on Week, showing the current week", () => {
-    expect(current().textContent).toBe("Week");
-    expect(container.querySelector(".week-page")).not.toBeNull();
-    expect(container.querySelector(".today-button")).toBeNull(); // only shown away from the current week
+  it("opens on Gym", () => {
+    expect(current().textContent).toBe("Gym");
+    expect(container.querySelector(".gym-page")).not.toBeNull();
+    expect(container.querySelector(".week-page")).toBeNull();
   });
 
-  it("opens on Week on a phone-sized screen too", () => {
+  it("opens on Gym on a phone-sized screen too", () => {
     act(() => root.unmount());
     vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
       matches: true,
@@ -92,7 +92,7 @@ describe("starting page", () => {
     }));
     root = createRoot(container);
     act(() => root.render(<App />));
-    expect(current().textContent).toBe("Week");
-    expect(container.querySelector(".week-page")).not.toBeNull();
+    expect(current().textContent).toBe("Gym");
+    expect(container.querySelector(".gym-page")).not.toBeNull();
   });
 });
