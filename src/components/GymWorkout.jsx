@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { weekDays, weekStart } from "../lib/dates.js";
 import { bestWeight, lastWeight, setsToday, trainedOn } from "../lib/gym.js";
 import RestTimer from "./RestTimer.jsx";
 import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
+
+// How long the fields take to slide in (matches .log-reveal in App.css).
+const REVEAL_MS = 280;
 
 // Picked instead of a plan exercise to show the Lift dropdown.
 const OTHER_EXERCISE = "__other_exercise__";
@@ -10,11 +13,13 @@ const OTHER_EXERCISE = "__other_exercise__";
 // Workout tab: the small stats, then logging a set (the main focus) beside the rest timer.
 // With a plan (a session following one that has exercises), its exercises are big buttons
 // in plan order, each with today's set count, and the weight starts at the last one logged.
-// Logging a set always starts the rest timer.
+// Logging a set always starts the rest timer. Without a plan exercise, the Lift dropdown
+// starts on "Choose a lift" and the rest of the form slides in once a lift is chosen.
 export default function GymWorkout({ gym, todayIso, options, plan, gymActions, gymSession }) {
   const { logs } = gym;
   const planExercises = plan?.exercises.length ? plan.exercises : null;
-  const logLift = useLiftChoice();
+  // No lift chosen at first: the form shows only the Lift dropdown until one is.
+  const logLift = useLiftChoice("");
   const [chosen, setPicked] = useState(planExercises?.[0] ?? null);
   // If the plan was edited and the chosen exercise left it, fall back to the first one.
   const picked =
@@ -23,6 +28,19 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
   const [reps, setReps] = useState("");
   const [message, setMessage] = useState("");
   const usingPlan = Boolean(planExercises) && picked !== OTHER_EXERCISE;
+  // Weight, reps, Log set and the note slide in once there's a lift to log (always with a plan
+  // exercise picked). They stay open after logging and when switching lifts.
+  const open = usingPlan || logLift.choice !== "";
+  // Once the slide-in is done, stop clipping (so the button glow and focus rings show).
+  const [settled, setSettled] = useState(open);
+  useEffect(() => {
+    if (!open) {
+      setSettled(false);
+      return undefined;
+    }
+    const t = setTimeout(() => setSettled(true), REVEAL_MS);
+    return () => clearTimeout(t);
+  }, [open]);
 
   function pick(exercise) {
     setPicked(exercise);
@@ -99,37 +117,42 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
               </button>
             </div>
           )}
-          {!usingPlan && <LiftField field={logLift} options={options} />}
-          <div className="stepper-row">
-            <label className="form-field">
-              <span>Weight (lbs)</span>
-              <input
-                className="text-input mono"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-              />
-            </label>
-            <label className="form-field">
-              <span>Reps</span>
-              <input
-                className="text-input mono"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                value={reps}
-                onChange={(e) => setReps(e.target.value)}
-              />
-            </label>
+          {!usingPlan && <LiftField field={logLift} options={options} placeholder="Choose a lift" />}
+          {/* Closed, it's inert: nothing inside can be focused or reached by Tab. */}
+          <div className={`log-reveal${open ? " is-open" : ""}${open && settled ? " is-settled" : ""}`} inert={open ? undefined : ""}>
+            <div className="log-reveal-inner">
+              <div className="stepper-row">
+                <label className="form-field">
+                  <span>Weight (lbs)</span>
+                  <input
+                    className="text-input mono"
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    value={weight}
+                    onChange={(e) => setWeight(e.target.value)}
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Reps</span>
+                  <input
+                    className="text-input mono"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={reps}
+                    onChange={(e) => setReps(e.target.value)}
+                  />
+                </label>
+              </div>
+              <button className="accent-button" type="submit">
+                Log set
+              </button>
+              <p className="muted small-text" role="status">
+                {message || "Sets are saved to today and start the rest timer."}
+              </p>
+            </div>
           </div>
-          <button className="accent-button" type="submit">
-            Log set
-          </button>
-          <p className="muted small-text" role="status">
-            {message || "Sets are saved to today and start the rest timer."}
-          </p>
         </form>
         {gymSession && <RestTimer session={gymSession.session} left={gymSession.left} actions={gymSession.actions} />}
       </div>

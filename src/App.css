@@ -1623,6 +1623,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gym-log-title { margin: 0; font-size: 1.35rem; font-weight: 600; }
 .gym-log .text-input { min-height: 3.25rem; font-size: 1.15rem; }
 .gym-log .accent-button { min-height: 3.5rem; font-size: 1.1rem; }
+/* Weight, reps, Log set and the note: folded away (and inert) until a lift is chosen, then
+   they slide down. The negative margin cancels the form's gap while folded. */
+.log-reveal { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; margin-top: -1.1rem; opacity: 0; visibility: hidden; transition: grid-template-rows 0.28s ease-out, margin-top 0.28s ease-out, opacity 0.28s ease-out, visibility 0s linear 0.28s; }
+.log-reveal.is-open { grid-template-rows: 1fr; margin-top: 0; opacity: 1; visibility: visible; transition-delay: 0s; }
+.log-reveal-inner { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; min-height: 0; overflow: hidden; }
+.log-reveal-inner .accent-button { flex: none; }
+.log-reveal.is-settled .log-reveal-inner { overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .log-reveal, .log-reveal.is-open { transition: none; } }
 /* Rest timer */
 .rest-timer { display: flex; flex: 1 1 15rem; flex-direction: column; gap: 0.8rem; min-width: 0; }
 .rest-clock { font-size: 3rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }

@@ -3,14 +3,15 @@ import { LIFTS, canonicalLift, liftOptions } from "../lib/gym.js";
 
 export const OTHER = "__other__";
 
-// State for one Lift field: the dropdown choice (a lift, or OTHER while typing a new one),
-// the typed name, and whether to show "Enter an exercise name".
-export function useLiftChoice() {
-  const [choice, setChoice] = useState(LIFTS[0]);
+// State for one Lift field: the dropdown choice (a lift, OTHER while typing a new one, or
+// "" for none yet), the typed name, and whether to show "Enter an exercise name".
+// initial: the first choice — a lift (Bench press by default), or "" to start with none.
+export function useLiftChoice(initial = LIFTS[0]) {
+  const [choice, setChoice] = useState(initial);
   const [name, setName] = useState("");
   const [error, setError] = useState(false);
   // What the dropdown showed before "Other…", for Esc.
-  const previous = useRef(LIFTS[0]);
+  const previous = useRef(initial);
   return {
     choice,
     name,
@@ -38,12 +39,15 @@ export function useLiftChoice() {
 
 // The Lift dropdown, plus a name box under it when "Other…" is picked.
 // Enter in the box submits the form; Esc goes back to the dropdown.
-export default function LiftField({ field, options }) {
+// placeholder: shown as the empty first option (like "Choose a lift"), for a field that can
+// have no lift chosen; choosing it again clears the lift.
+export default function LiftField({ field, options, placeholder }) {
   const id = useId();
   const selectRef = useRef(null);
   const other = field.choice === OTHER;
+  const empty = placeholder != null && field.choice === "";
   // A removed lift that was still selected falls back to the first one.
-  const value = other || options.includes(field.choice) ? field.choice : options[0];
+  const value = empty || other || options.includes(field.choice) ? field.choice : options[0];
 
   function onKeyDown(e) {
     if (e.key !== "Escape") return;
@@ -62,6 +66,7 @@ export default function LiftField({ field, options }) {
         value={value}
         onChange={(e) => field.choose(e.target.value)}
       >
+        {placeholder != null && <option value="">{placeholder}</option>}
         {options.map((l) => (
           <option key={l} value={l}>
             {l}
@@ -95,9 +100,11 @@ export default function LiftField({ field, options }) {
   );
 }
 
-// The lift a form should save, or "" (after showing the error and focusing the box) if
-// "Other…" is blank. A typed name takes the spelling of a lift it matches, ignoring case.
+// The lift a form should save, or "" if none is chosen yet, or "" (after showing the error
+// and focusing the box) if "Other…" is blank. A typed name takes the spelling of a lift it
+// matches, ignoring case.
 export function resolveLift(field, gym, form) {
+  if (field.choice === "") return "";
   if (field.choice !== OTHER) return liftOptions(gym).includes(field.choice) ? field.choice : LIFTS[0];
   const lift = canonicalLift(field.name, gym);
   if (!lift) {

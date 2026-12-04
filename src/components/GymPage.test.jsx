@@ -118,10 +118,57 @@ describe("GymPage", () => {
     expect(actions.start).toHaveBeenCalled();
   });
 
+  const liftSelect = () => container.querySelector(".lift-field select");
+  const reveal = () => container.querySelector(".log-reveal");
+  function chooseLift(value) {
+    act(() => {
+      liftSelect().value = value;
+      liftSelect().dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
   it("logging a set starts the rest timer, even with no session", () => {
     const actions = renderGym();
+    chooseLift("Squat");
     act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
     expect(actions.afterSet).toHaveBeenCalled();
+  });
+
+  it("Log a set starts on Choose a lift, folded; choosing a lift opens it, and it stays open", () => {
+    gymActions.addLog.mockClear();
+    renderGym();
+    expect(liftSelect().value).toBe("");
+    expect(liftSelect().options[0].textContent).toBe("Choose a lift");
+    expect([...liftSelect().options].slice(1, 6).map((o) => o.value)).toEqual([
+      "Bench press",
+      "Squat",
+      "Deadlift",
+      "Overhead press",
+      "Pull-up",
+    ]);
+    expect(reveal().className).not.toContain("is-open");
+    expect(reveal().hasAttribute("inert")).toBe(true);
+    // Submitting with no lift saves nothing.
+    act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
+    expect(gymActions.addLog).not.toHaveBeenCalled();
+
+    chooseLift("Squat");
+    expect(reveal().className).toContain("is-open");
+    expect(reveal().hasAttribute("inert")).toBe(false);
+    typeInto(container.querySelectorAll(".gym-log input[type=number]")[0], "185");
+    typeInto(container.querySelectorAll(".gym-log input[type=number]")[1], "5");
+    act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
+    expect(gymActions.addLog).toHaveBeenCalledWith({ lift: "Squat", weight: "185", reps: "5" });
+    // Still open, same lift; weight and reps cleared as before.
+    expect(liftSelect().value).toBe("Squat");
+    expect(reveal().className).toContain("is-open");
+    expect(container.querySelectorAll(".gym-log input[type=number]")[0].value).toBe("");
+    chooseLift("Deadlift");
+    expect(reveal().className).toContain("is-open");
+    // Back to Choose a lift folds it again.
+    chooseLift("");
+    expect(reveal().className).not.toContain("is-open");
+    expect(reveal().hasAttribute("inert")).toBe(true);
   });
 
   it("starts and ends a gym session", () => {
