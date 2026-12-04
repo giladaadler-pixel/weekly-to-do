@@ -120,6 +120,8 @@ describe("GymPage", () => {
 
   const liftSelect = () => container.querySelector(".lift-field select");
   const reveal = () => container.querySelector(".log-reveal");
+  // The inner Reveal: Log set and the note.
+  const buttonReveal = () => container.querySelectorAll(".log-reveal")[1];
   function chooseLift(value) {
     act(() => {
       liftSelect().value = value;
@@ -130,6 +132,8 @@ describe("GymPage", () => {
   it("logging a set starts the rest timer, even with no session", () => {
     const actions = renderGym();
     chooseLift("Squat");
+    typeInto(container.querySelectorAll(".gym-log input[type=number]")[0], "185");
+    typeInto(container.querySelectorAll(".gym-log input[type=number]")[1], "5");
     act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
     expect(actions.afterSet).toHaveBeenCalled();
   });
@@ -159,10 +163,11 @@ describe("GymPage", () => {
     typeInto(container.querySelectorAll(".gym-log input[type=number]")[1], "5");
     act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
     expect(gymActions.addLog).toHaveBeenCalledWith({ lift: "Squat", weight: "185", reps: "5" });
-    // Still open, same lift; weight and reps cleared as before.
+    // Still open, same lift; weight and reps cleared as before, so Log set hides again.
     expect(liftSelect().value).toBe("Squat");
     expect(reveal().className).toContain("is-open");
     expect(container.querySelectorAll(".gym-log input[type=number]")[0].value).toBe("");
+    expect(buttonReveal().className).not.toContain("is-open");
     chooseLift("Deadlift");
     expect(reveal().className).toContain("is-open");
     // Back to Choose a lift folds it again.
@@ -187,6 +192,57 @@ describe("GymPage", () => {
     expect(actions.setDuration).toHaveBeenCalledWith(120);
     act(() => container.querySelector('[aria-label="15 seconds longer"]').click());
     expect(actions.setDuration).toHaveBeenCalledWith(105);
+  });
+});
+
+describe("Log set appears once weight and reps are filled", () => {
+  const liftSelect = () => container.querySelector(".lift-field select");
+  const reveals = () => container.querySelectorAll(".log-reveal");
+  const numberInputs = () => container.querySelectorAll(".gym-log input[type=number]");
+  const submit = () =>
+    act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
+
+  beforeEach(() => gymActions.addLog.mockClear());
+
+  it("hides Log set until both are above 0, and Enter does nothing until then", () => {
+    renderGym();
+    act(() => {
+      liftSelect().value = "Squat";
+      liftSelect().dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const [fields, button] = reveals();
+    expect(fields.className).toContain("is-open");
+    expect(button.className).not.toContain("is-open");
+    expect(button.hasAttribute("inert")).toBe(true);
+    typeInto(numberInputs()[0], "185");
+    expect(button.className).not.toContain("is-open");
+    submit();
+    expect(gymActions.addLog).not.toHaveBeenCalled();
+    typeInto(numberInputs()[1], "0");
+    expect(button.className).not.toContain("is-open");
+    typeInto(numberInputs()[1], "5");
+    expect(button.className).toContain("is-open");
+    expect(button.hasAttribute("inert")).toBe(false);
+    typeInto(numberInputs()[1], "");
+    expect(button.className).not.toContain("is-open");
+    typeInto(numberInputs()[1], "5");
+    submit();
+    expect(gymActions.addLog).toHaveBeenCalledWith({ lift: "Squat", weight: "185", reps: "5" });
+    expect(button.className).not.toContain("is-open");
+  });
+
+  it("with a plan the weight stays after logging, so Log set waits only for reps", () => {
+    const push = { id: "p1", name: "Push day", exercises: ["Bench press"] };
+    const logs = [{ id: "a", date: "2026-10-27", lift: "Bench press", weight: 150, reps: 5 }];
+    renderGym(startSession(IDLE_SESSION, 0, "p1"), timerActions(), { ...gym, logs, plans: [push] });
+    const [fields, button] = reveals();
+    expect(fields.className).toContain("is-open");
+    expect(button.className).not.toContain("is-open");
+    typeInto(numberInputs()[1], "5");
+    expect(button.className).toContain("is-open");
+    submit();
+    expect(numberInputs()[0].value).toBe("150");
+    expect(button.className).not.toContain("is-open");
   });
 });
 

@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { weekDays, weekStart } from "../lib/dates.js";
 import { bestWeight, lastWeight, setsToday, trainedOn } from "../lib/gym.js";
 import RestTimer from "./RestTimer.jsx";
+import Reveal from "./Reveal.jsx";
 import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
-
-// How long the fields take to slide in (matches .log-reveal in App.css).
-const REVEAL_MS = 280;
 
 // Picked instead of a plan exercise to show the Lift dropdown.
 const OTHER_EXERCISE = "__other_exercise__";
@@ -28,19 +26,12 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
   const [reps, setReps] = useState("");
   const [message, setMessage] = useState("");
   const usingPlan = Boolean(planExercises) && picked !== OTHER_EXERCISE;
-  // Weight, reps, Log set and the note slide in once there's a lift to log (always with a plan
-  // exercise picked). They stay open after logging and when switching lifts.
+  // Two steps: Weight and Reps slide in once there's a lift to log (always with a plan
+  // exercise picked) and stay open after logging and when switching lifts; then Log set and
+  // the note slide in once both are numbers above 0 (reps as saved: rounded), and hide again
+  // when either isn't.
   const open = usingPlan || logLift.choice !== "";
-  // Once the slide-in is done, stop clipping (so the button glow and focus rings show).
-  const [settled, setSettled] = useState(open);
-  useEffect(() => {
-    if (!open) {
-      setSettled(false);
-      return undefined;
-    }
-    const t = setTimeout(() => setSettled(true), REVEAL_MS);
-    return () => clearTimeout(t);
-  }, [open]);
+  const ready = open && Number(weight) > 0 && Math.round(Number(reps)) > 0;
 
   function pick(exercise) {
     setPicked(exercise);
@@ -52,6 +43,8 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
 
   function logSet(e) {
     e.preventDefault();
+    // Enter in a field does nothing until Log set is showing.
+    if (!ready) return;
     const lift = usingPlan ? picked : resolveLift(logLift, gym, e.currentTarget);
     if (!lift) return;
     const before = bestWeight(logs, lift);
@@ -118,41 +111,40 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
             </div>
           )}
           {!usingPlan && <LiftField field={logLift} options={options} placeholder="Choose a lift" />}
-          {/* Closed, it's inert: nothing inside can be focused or reached by Tab. */}
-          <div className={`log-reveal${open ? " is-open" : ""}${open && settled ? " is-settled" : ""}`} inert={open ? undefined : ""}>
-            <div className="log-reveal-inner">
-              <div className="stepper-row">
-                <label className="form-field">
-                  <span>Weight (lbs)</span>
-                  <input
-                    className="text-input mono"
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    value={weight}
-                    onChange={(e) => setWeight(e.target.value)}
-                  />
-                </label>
-                <label className="form-field">
-                  <span>Reps</span>
-                  <input
-                    className="text-input mono"
-                    type="number"
-                    inputMode="numeric"
-                    min="0"
-                    value={reps}
-                    onChange={(e) => setReps(e.target.value)}
-                  />
-                </label>
-              </div>
+          <Reveal open={open}>
+            <div className="stepper-row">
+              <label className="form-field">
+                <span>Weight (lbs)</span>
+                <input
+                  className="text-input mono"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                />
+              </label>
+              <label className="form-field">
+                <span>Reps</span>
+                <input
+                  className="text-input mono"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  value={reps}
+                  onChange={(e) => setReps(e.target.value)}
+                />
+              </label>
+            </div>
+            <Reveal open={ready}>
               <button className="accent-button" type="submit">
                 Log set
               </button>
               <p className="muted small-text" role="status">
                 {message || "Sets are saved to today and start the rest timer."}
               </p>
-            </div>
-          </div>
+            </Reveal>
+          </Reveal>
         </form>
         {gymSession && <RestTimer session={gymSession.session} left={gymSession.left} actions={gymSession.actions} />}
       </div>
