@@ -1599,13 +1599,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Gym page */
 .gym-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; }
 .gym-header .accent-button, .gym-header .ghost-button { padding: 0 1.1rem; }
-/* Start gym session over "+ Add/Edit workout plan", the same width. */
-.gym-header-actions { display: grid; gap: 0.5rem; }
 .gym-session-note { margin: -0.75rem 0 0; }
 .gym-page > .panel, .gym-panel > .panel { display: flex; flex-direction: column; gap: 0.9rem; }
 .gym-panel { display: flex; flex-direction: column; gap: 1.25rem; }
 /* Gym tabs: a row of pills, like the rest-length presets. */
 .gym-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+/* The tabs on the left, a small "+ Add/Edit workout plan" on the right; it wraps below,
+   still on the right, when the row is too narrow. */
+.gym-tabs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }
+.gym-tabs-row > .gym-tabs { flex: 0 0 auto; }
+.gym-tabs-add { flex: none; min-height: 2.5rem; margin-left: auto; padding: 0 0.85rem; font-size: 0.8rem; white-space: nowrap; box-shadow: 0 0 12px var(--accent-glow); }
 .gym-tab { min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--border); border-radius: 99px; background: transparent; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
 .gym-tab:hover { border-color: var(--accent-line); color: var(--text); }
 .gym-tab[aria-selected="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }

@@ -12,8 +12,8 @@ const TABS = [
   { id: "plans", label: "Plans" },
 ];
 
-// The Gym page: a header with the session button and "+ Add/Edit workout plan" (opens the
-// Plans tab), then three tabs — Workout (log a set and the rest timer), History (strength
+// The Gym page: a header with the session button, then three tabs (with a small
+// "+ Add/Edit workout plan" at the right of the tab row, which opens Plans) — Workout (log a set and the rest timer), History (strength
 // goals and past workouts) and Plans (add and edit plans; never starts a session). "Start gym session"
 // swaps the tabs for "Choose your workout" (GymPlans): your plans, where you add and edit
 // them; picking one starts the session on the Workout tab. Exercises are managed in the plan
@@ -62,21 +62,14 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
           <span className="kicker">Training</span>
           <h1>Gym tracker</h1>
         </div>
-        {!choosing && (
-          <div className="gym-header-actions">
-            {gymSession && (
-              <button
-                type="button"
-                className={active ? "ghost-button bordered" : "accent-button"}
-                onClick={active ? onEnd : () => setChoosing(true)}
-              >
-                {active ? "End session" : "Start gym session"}
-              </button>
-            )}
-            <button type="button" className="accent-button" onClick={() => changeTab("plans")}>
-              + Add/Edit workout plan
-            </button>
-          </div>
+        {gymSession && !choosing && (
+          <button
+            type="button"
+            className={active ? "ghost-button bordered" : "accent-button"}
+            onClick={active ? onEnd : () => setChoosing(true)}
+          >
+            {active ? "End session" : "Start gym session"}
+          </button>
         )}
       </header>
       {active && (
@@ -96,7 +89,12 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
         />
       ) : (
         <>
-          <GymTabs tabs={TABS} current={tab} onChange={changeTab} />
+          <div className="gym-tabs-row">
+            <GymTabs tabs={TABS} current={tab} onChange={changeTab} />
+            <button type="button" className="accent-button gym-tabs-add" onClick={() => changeTab("plans")}>
+              + Add/Edit workout plan
+            </button>
+          </div>
 
           <div className="gym-panel" role="tabpanel" id={`gym-panel-${tab}`} aria-labelledby={`gym-tab-${tab}`}>
             {tab === "workout" && (
