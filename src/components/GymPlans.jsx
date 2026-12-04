@@ -4,13 +4,17 @@ import Icon from "./Icons.jsx";
 import PlanSheet from "./PlanSheet.jsx";
 import PlanChooser from "./PlanChooser.jsx";
 
-// "Choose your workout": the screen "Start gym session" opens, in place of the Gym tabs.
-// "Your workout plans" as big cards (tapping one starts a session with it), or "No plans yet";
-// then "+ Add/Edit workout plan", which asks which plan to edit or to add a new one (only
-// under MAX_PLANS — anyone with more still sees them all), and "Start without a plan".
-// Editing or deleting a plan leaves its logged sets alone (they keep the plan name).
-// onPick(planId or null) starts the session; onBack cancels. onCalendar(plan) is optional.
+// "Your workout plans": big cards, or "No plans yet", then "+ Add/Edit workout plan", which
+// asks which plan to edit or to add a new one (only under MAX_PLANS — anyone with more still
+// sees them all). Editing or deleting a plan leaves its logged sets alone (they keep the
+// plan name). Used in two places:
+// - Choose your workout (pass onPick): the screen "Start gym session" opens, in place of the
+//   Gym tabs. Tapping a card starts a session with it; also Back (onBack) and "Start without
+//   a plan". onPick(planId or null).
+// - The Plans tab (no onPick): tapping a card opens it for editing. Never starts a session.
+// onCalendar(plan) is optional.
 export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar }) {
+  const choosing = Boolean(onPick);
   // The plan open in the sheet: { id?, name, exercises }, or null.
   const [editing, setEditing] = useState(null);
   // The "which plan?" list for Add/Edit is open.
@@ -32,9 +36,11 @@ export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar }
   return (
     <section className="gym-plans choose-workout" aria-labelledby="your-plans">
       <div className="choose-workout-head">
-        <button type="button" className="ghost-button bordered workout-back" onClick={onBack}>
-          <Icon name="prev" size={16} /> Back
-        </button>
+        {onBack && (
+          <button type="button" className="ghost-button bordered workout-back" onClick={onBack}>
+            <Icon name="prev" size={16} /> Back
+          </button>
+        )}
         <h2 id="your-plans" className="choose-workout-title">
           Your workout plans
         </h2>
@@ -45,7 +51,11 @@ export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar }
         <div className="plan-grid">
           {plans.map((p) => (
             <article key={p.id} className="plan-card" aria-label={p.name}>
-              <button type="button" className="plan-card-pick" onClick={() => onPick(p.id)}>
+              <button
+                type="button"
+                className="plan-card-pick"
+                onClick={() => (choosing ? onPick(p.id) : setEditing(p))}
+              >
                 <span className="kicker accent">
                   {p.exercises.length} {p.exercises.length === 1 ? "lift" : "lifts"}
                 </span>
@@ -62,7 +72,7 @@ export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar }
                   <span className="muted small-text">No exercises yet.</span>
                 )}
                 <span className="plan-card-go">
-                  Start <Icon name="next" size={14} />
+                  {choosing ? "Start" : "Edit"} <Icon name="next" size={14} />
                 </span>
               </button>
               {onCalendar && (
@@ -84,9 +94,11 @@ export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar }
         <button type="button" className="accent-button gym-plans-add" onClick={onAddEdit}>
           + Add/Edit workout plan
         </button>
-        <button type="button" className="ghost-button bordered" onClick={() => onPick(null)}>
-          Start without a plan
-        </button>
+        {choosing && (
+          <button type="button" className="ghost-button bordered" onClick={() => onPick(null)}>
+            Start without a plan
+          </button>
+        )}
       </div>
 
       {managing && (

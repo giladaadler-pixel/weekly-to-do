@@ -9,10 +9,12 @@ import CalendarSheet from "./CalendarSheet.jsx";
 const TABS = [
   { id: "workout", label: "Workout" },
   { id: "history", label: "History" },
+  { id: "plans", label: "Plans" },
 ];
 
-// The Gym page: a header with the session button, then two tabs — Workout (log a set and
-// the rest timer) and History (strength goals and past workouts). "Start gym session"
+// The Gym page: a header with the session button and "+ Add/Edit workout plan" (opens the
+// Plans tab), then three tabs — Workout (log a set and the rest timer), History (strength
+// goals and past workouts) and Plans (add and edit plans; never starts a session). "Start gym session"
 // swaps the tabs for "Choose your workout" (GymPlans): your plans, where you add and edit
 // them; picking one starts the session on the Workout tab. Exercises are managed in the plan
 // sheet. A remembered tab that no longer exists (the old Plans and Exercises tabs) opens Workout.
@@ -60,14 +62,21 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
           <span className="kicker">Training</span>
           <h1>Gym tracker</h1>
         </div>
-        {gymSession && !choosing && (
-          <button
-            type="button"
-            className={active ? "ghost-button bordered" : "accent-button"}
-            onClick={active ? onEnd : () => setChoosing(true)}
-          >
-            {active ? "End session" : "Start gym session"}
-          </button>
+        {!choosing && (
+          <div className="gym-header-actions">
+            {gymSession && (
+              <button
+                type="button"
+                className={active ? "ghost-button bordered" : "accent-button"}
+                onClick={active ? onEnd : () => setChoosing(true)}
+              >
+                {active ? "End session" : "Start gym session"}
+              </button>
+            )}
+            <button type="button" className="accent-button" onClick={() => changeTab("plans")}>
+              + Add/Edit workout plan
+            </button>
+          </div>
         )}
       </header>
       {active && (
@@ -102,6 +111,9 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
               />
             )}
             {tab === "history" && <GymHistory gym={gym} options={options} gymActions={gymActions} />}
+            {tab === "plans" && (
+              <GymPlans gym={gym} gymActions={gymActions} onCalendar={onAddEvent && setCalendarPlan} />
+            )}
           </div>
         </>
       )}

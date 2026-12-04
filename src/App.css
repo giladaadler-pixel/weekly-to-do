@@ -1599,6 +1599,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Gym page */
 .gym-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; }
 .gym-header .accent-button, .gym-header .ghost-button { padding: 0 1.1rem; }
+/* Start gym session over "+ Add/Edit workout plan", the same width. */
+.gym-header-actions { display: grid; gap: 0.5rem; }
 .gym-session-note { margin: -0.75rem 0 0; }
 .gym-page > .panel, .gym-panel > .panel { display: flex; flex-direction: column; gap: 0.9rem; }
 .gym-panel { display: flex; flex-direction: column; gap: 1.25rem; }

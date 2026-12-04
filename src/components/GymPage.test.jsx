@@ -74,9 +74,9 @@ function typeInto(input, value) {
 const button = (text) => [...container.querySelectorAll("button")].find((b) => b.textContent.trim() === text);
 
 describe("GymPage", () => {
-  it("has two tabs and opens on Workout: the log and rest timer, no plans", () => {
+  it("has three tabs and opens on Workout: the log and rest timer, no plans", () => {
     renderGym();
-    expect([...container.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Workout", "History"]);
+    expect([...container.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Workout", "History", "Plans"]);
     expect(tab("Workout").getAttribute("aria-selected")).toBe("true");
     expect(headings()).toEqual(["Log a set", "Rest timer"]);
     expect(container.querySelector(".gym-plans")).toBe(null);
@@ -90,8 +90,10 @@ describe("GymPage", () => {
     expect(container.querySelector('[role="tabpanel"]').getAttribute("aria-labelledby")).toBe("gym-tab-history");
     expect(localStorage.getItem(TAB_KEY)).toBe("history");
     act(() => tab("History").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    expect(tab("Plans").getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tab("Plans"));
+    act(() => tab("Plans").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
     expect(tab("Workout").getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tab("Workout"));
     act(() => root.unmount());
     localStorage.setItem(TAB_KEY, "history");
     root = createRoot(container);
@@ -99,8 +101,8 @@ describe("GymPage", () => {
     expect(tab("History").getAttribute("aria-selected")).toBe("true");
   });
 
-  it("opens Workout when the remembered tab was the old Plans or Exercises tab", () => {
-    for (const old of ["plans", "exercises", "nope"]) {
+  it("opens Workout when the remembered tab was the old Exercises tab", () => {
+    for (const old of ["exercises", "nope"]) {
       localStorage.setItem(TAB_KEY, old);
       renderGym();
       expect(tab("Workout").getAttribute("aria-selected")).toBe("true");
@@ -410,6 +412,53 @@ describe("Choose your workout: plans", () => {
     act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
     expect(sheet()).toBe(null);
     expect(gymActions.savePlan).not.toHaveBeenCalled();
+  });
+});
+
+describe("Plans tab", () => {
+  const push = { id: "p1", name: "Push day", exercises: ["Bench press"] };
+  const sheet = () => document.querySelector(".plan-sheet");
+  const sheetButton = (text) => [...sheet().querySelectorAll("button")].find((b) => b.textContent.trim() === text);
+
+  beforeEach(() => gymActions.deletePlan.mockClear());
+
+  it("the header's Add/Edit button opens the Plans tab, and it's remembered", () => {
+    const actions = renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] });
+    const addEdit = container.querySelector(".gym-header-actions .accent-button:last-child");
+    expect(addEdit.textContent).toBe("+ Add/Edit workout plan");
+    act(() => addEdit.click());
+    expect(tab("Plans").getAttribute("aria-selected")).toBe("true");
+    expect(localStorage.getItem(TAB_KEY)).toBe("plans");
+    expect(container.querySelector("#gym-panel-plans h2").textContent).toBe("Your workout plans");
+    expect(button("Back")).toBeUndefined();
+    expect(button("Start without a plan")).toBeUndefined();
+    expect(actions.startSession).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    root = createRoot(container);
+    renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] });
+    expect(tab("Plans").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("tapping a plan opens it for editing, never starts a session, and delete asks first", () => {
+    localStorage.setItem(TAB_KEY, "plans");
+    const actions = renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] });
+    const card = container.querySelector(".plan-card-pick");
+    expect(card.querySelector(".plan-card-go").textContent.trim()).toBe("Edit");
+    act(() => card.click());
+    expect(actions.startSession).not.toHaveBeenCalled();
+    expect(sheet().getAttribute("aria-label")).toBe("Edit Push day");
+    act(() => sheetButton("Delete plan").click());
+    expect(gymActions.deletePlan).not.toHaveBeenCalled();
+    act(() => sheetButton("Delete").click());
+    expect(gymActions.deletePlan).toHaveBeenCalledWith("p1");
+  });
+
+  it("keeps the header buttons during a session", () => {
+    renderGym(startSession(IDLE_SESSION, 0, "p1"), timerActions(), { ...gym, plans: [push] });
+    expect([...container.querySelectorAll(".gym-header-actions button")].map((b) => b.textContent)).toEqual([
+      "End session",
+      "+ Add/Edit workout plan",
+    ]);
   });
 });
 
