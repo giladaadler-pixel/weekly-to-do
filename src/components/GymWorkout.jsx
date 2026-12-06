@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { weekDays, weekStart } from "../lib/dates.js";
-import { bestWeight, lastWeight, setsToday, trainedOn } from "../lib/gym.js";
+import { bestWeight, lastWeight, setsToday } from "../lib/gym.js";
+import { DEFAULT_REST } from "../lib/restTimer.js";
+import GymWeek from "./GymWeek.jsx";
 import RestTimer from "./RestTimer.jsx";
 import Reveal from "./Reveal.jsx";
 import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
@@ -8,12 +9,14 @@ import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
 // Picked instead of a plan exercise to show the Lift dropdown.
 const OTHER_EXERCISE = "__other_exercise__";
 
-// Workout tab: logging a set (the main focus) beside the rest timer, then the small stats.
+// Workout tab: this week at a glance (GymWeek: sessions, sets per day, a Start gym session
+// pill, the "This week" card), then logging a set beside the rest timer.
 // With a plan (a session following one that has exercises), its exercises are big buttons
 // in plan order, each with today's set count, and the weight starts at the last one logged.
 // Logging a set always starts the rest timer. Without a plan exercise, the Lift dropdown
 // starts on "Choose a lift" and the rest of the form slides in once a lift is chosen.
-export default function GymWorkout({ gym, todayIso, options, plan, gymActions, gymSession }) {
+// onStart opens Choose your workout (the pill under the chart).
+export default function GymWorkout({ gym, todayIso, options, plan, gymActions, gymSession, onStart }) {
   const { logs } = gym;
   const planExercises = plan?.exercises.length ? plan.exercises : null;
   // No lift chosen at first: the form shows only the Lift dropdown until one is.
@@ -37,9 +40,6 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
     setPicked(exercise);
     if (exercise !== OTHER_EXERCISE) setWeight(String(lastWeight(logs, exercise) ?? ""));
   }
-
-  const sessions = weekDays(weekStart(todayIso)).filter((d) => trainedOn(logs, d)).length;
-  const bestBench = bestWeight(logs, "Bench press");
 
   function logSet(e) {
     e.preventDefault();
@@ -65,7 +65,15 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
   }
 
   return (
-    <>
+    <div className="gym-workout">
+      <GymWeek
+        gym={gym}
+        todayIso={todayIso}
+        gymActions={gymActions}
+        restLength={gymSession?.session.duration ?? DEFAULT_REST}
+        active={Boolean(gymSession?.session.active)}
+        onStart={onStart}
+      />
       <div className="gym-focus">
         <form className="panel glow-panel log-form gym-log" onSubmit={logSet}>
           <h2 className="gym-log-title">Log a set</h2>
@@ -133,21 +141,6 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
         </form>
         {gymSession && <RestTimer session={gymSession.session} left={gymSession.left} actions={gymSession.actions} />}
       </div>
-
-      <div className="stat-row">
-        <div className="stat-mini">
-          <span className="kicker">Sessions this week</span>
-          <span className="stat-value accent mono">{sessions}</span>
-        </div>
-        <div className="stat-mini">
-          <span className="kicker">Best bench</span>
-          <span className="stat-value mono">{bestBench ? `${bestBench} lbs` : "—"}</span>
-        </div>
-        <div className="stat-mini">
-          <span className="kicker">Sets logged</span>
-          <span className="stat-value mono">{logs.length}</span>
-        </div>
-      </div>
-    </>
+    </div>
   );
 }

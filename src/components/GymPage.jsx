@@ -68,7 +68,8 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
           <span className="kicker">Training</span>
           <h1>Gym tracker</h1>
         </div>
-        {gymSession && !choosing && (
+        {/* On Workout the pill under the chart starts a session, so the header only shows End session. */}
+        {gymSession && !choosing && (active || tab !== "workout") && (
           <button
             type="button"
             className={active ? "ghost-button bordered" : "accent-button"}
@@ -148,6 +149,7 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
                 options={options}
                 gymActions={gymActions}
                 gymSession={gymSession}
+                onStart={() => setChoosing(true)}
               />
             )}
             {tab === "history" && <GymHistory gym={gym} options={options} gymActions={gymActions} />}

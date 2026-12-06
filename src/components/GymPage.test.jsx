@@ -74,15 +74,15 @@ function typeInto(input, value) {
 const button = (text) => [...container.querySelectorAll("button")].find((b) => b.textContent.trim() === text);
 
 describe("GymPage", () => {
-  it("has three tabs and opens on Workout: the log and rest timer, no plans", () => {
+  it("has three tabs and opens on Workout: this week, then the log and rest timer, no plans", () => {
     renderGym();
     expect([...container.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Workout", "History", "Plans"]);
     expect(tab("Workout").getAttribute("aria-selected")).toBe("true");
-    expect(headings()).toEqual(["Log a set", "Rest timer"]);
-    // The stats strip comes last, under the log form and rest timer.
-    const panel = container.querySelector("#gym-panel-workout");
-    expect(panel.lastElementChild.className).toBe("stat-row");
-    expect(panel.querySelector(".gym-focus").nextElementSibling.className).toBe("stat-row");
+    expect(headings()).toEqual(["This week", "Log a set", "Rest timer"]);
+    // Hero, then the This week card, then Log a set beside the rest timer. No old stats strip.
+    const workout = container.querySelector("#gym-panel-workout .gym-workout");
+    expect([...workout.children].map((c) => c.className)).toEqual(["gym-hero", "gym-week-card", "gym-focus"]);
+    expect(container.querySelector(".stat-row")).toBe(null);
     expect(container.querySelector(".gym-plans")).toBe(null);
     expect(container.querySelector(".gym-strip")).toBe(null);
   });
@@ -196,6 +196,101 @@ describe("GymPage", () => {
     expect(actions.setDuration).toHaveBeenCalledWith(120);
     act(() => container.querySelector('[aria-label="15 seconds longer"]').click());
     expect(actions.setDuration).toHaveBeenCalledWith(105);
+  });
+});
+
+describe("Workout tab: this week", () => {
+  // 2026-10-28 (the test's today) is a Wednesday: this week is Oct 25 – 31, last week Oct 18 – 24.
+  const push = { id: "p1", name: "Push day", exercises: ["Bench press"] };
+  const legs = { id: "p2", name: "Leg day", exercises: ["Squat"] };
+  const logs = [
+    { id: "a", date: "2026-10-10", lift: "Bench press", weight: 185, reps: 3 },
+    { id: "b", date: "2026-10-20", lift: "Squat", weight: 200, reps: 5 },
+    { id: "c", date: "2026-10-26", lift: "Bench press", weight: 150, reps: 5, planId: "p1", planName: "Push day" },
+    { id: "d", date: "2026-10-26", lift: "Bench press", weight: 155, reps: 5, planId: "p1", planName: "Push day" },
+    { id: "e", date: "2026-10-28", lift: "Bench press", weight: 160, reps: 3 },
+  ];
+  const data = { ...gym, logs, plans: [push, legs] };
+  const tiles = () =>
+    [...container.querySelectorAll(".gym-tile")].map((t) => [
+      t.querySelector(".gym-tile-value").textContent,
+      t.querySelector(".gym-tile-label").textContent,
+      t.querySelector(".gym-chip")?.textContent ?? null,
+    ]);
+
+  it("shows sessions this week and a bar per day, today's highlighted", () => {
+    renderGym(IDLE_SESSION, timerActions(), data);
+    expect(container.querySelector(".gym-hero-value").textContent).toBe("2");
+    expect(container.querySelector(".gym-hero-label").textContent).toBe("Sessions this week");
+    const cols = [...container.querySelectorAll(".gym-bar-col")];
+    expect(cols.map((c) => c.querySelector(".gym-bar-day").textContent).join("")).toBe("SMTWTFS");
+    expect(cols.map((c) => c.querySelector(".gym-bar")?.textContent ?? "")).toEqual(["", "2", "", "1", "", "", ""]);
+    expect(cols[3].classList.contains("is-today")).toBe(true);
+    expect(cols[3].textContent).toContain("Wednesday (today): 1 set");
+  });
+
+  it("fills the tiles from this week's sets, compared with last week", () => {
+    renderGym(IDLE_SESSION, timerActions(), data);
+    expect(tiles()).toEqual([
+      ["3", "Sets logged", "Up"],
+      ["185lbs", "Best bench", "All-time"],
+      ["2,005lbs", "Total volume", "Up"],
+      ["1:30", "Rest timer", null],
+    ]);
+  });
+
+  it("shows a PR chip when the best bench was set this week", () => {
+    renderGym(IDLE_SESSION, timerActions(), {
+      ...data,
+      logs: [...logs, { id: "f", date: "2026-10-28", lift: "Bench press", weight: 190, reps: 1 }],
+    });
+    expect(tiles()[1]).toEqual(["190lbs", "Best bench", "PR"]);
+  });
+
+  it("with no sets or plans shows zeros, no chips and no plan rows", () => {
+    renderGym();
+    expect(container.querySelector(".gym-hero-value").textContent).toBe("0");
+    expect(container.querySelector(".gym-bar")).toBe(null);
+    expect(tiles()).toEqual([
+      ["0", "Sets logged", null],
+      ["—", "Best bench", null],
+      ["0lbs", "Total volume", null],
+      ["1:30", "Rest timer", null],
+    ]);
+    expect(container.querySelector(".gym-plan-row")).toBe(null);
+    expect(container.textContent).toContain("No workout plans yet.");
+  });
+
+  it("lists each plan as done or not yet this week; tapping one opens it", () => {
+    renderGym(IDLE_SESSION, timerActions(), data);
+    const rows = [...container.querySelectorAll(".gym-plan-row")];
+    expect(rows.map((r) => [r.querySelector(".gym-plan-row-name").textContent, r.querySelector(".gym-chip").textContent])).toEqual([
+      ["Push day", "Done"],
+      ["Leg day", "Not yet"],
+    ]);
+    act(() => rows[1].click());
+    expect(document.querySelector('[role="dialog"]').getAttribute("aria-label")).toBe("Edit Leg day");
+  });
+
+  it("the pill starts a session like the header button, which hides on this tab", () => {
+    const actions = renderGym();
+    expect(container.querySelector(".gym-header button")).toBe(null);
+    act(() => container.querySelector(".gym-pill").click());
+    expect(container.querySelector(".choose-workout")).not.toBe(null);
+    act(() => button("Start without a plan").click());
+    expect(actions.startSession).toHaveBeenCalledWith(null);
+    // On the other tabs the header keeps its button.
+    renderGym();
+    act(() => tab("History").click());
+    expect(container.querySelector(".gym-header button").textContent).toBe("Start gym session");
+  });
+
+  it("during a session the pill says Session in progress", () => {
+    renderGym(startSession(IDLE_SESSION, 0));
+    const pill = container.querySelector(".gym-pill");
+    expect(pill.tagName).toBe("SPAN");
+    expect(pill.textContent).toBe("Session in progress");
+    expect(container.querySelector(".gym-header button").textContent).toBe("End session");
   });
 });
 
