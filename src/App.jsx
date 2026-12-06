@@ -17,7 +17,9 @@ import WeekView from "./components/WeekView.jsx";
 import { weekStats } from "./lib/stats.js";
 import TopBar from "./components/TopBar.jsx";
 import AccomplishmentsPage from "./components/AccomplishmentsPage.jsx";
-import Sidebar from "./components/Sidebar.jsx";
+import BottomNav from "./components/BottomNav.jsx";
+import SettingsMenu from "./components/SettingsMenu.jsx";
+import ConfirmDialog from "./components/ConfirmDialog.jsx";
 import { exportBackup, parseBackup, backupFileName } from "./lib/backup.js";
 import { downloadFile } from "./lib/download.js";
 import { makeNote, editNote, deleteNote } from "./lib/notes.js";
@@ -88,9 +90,10 @@ export default function App() {
   // The date shown on the day (hourly schedule) page. Not saved.
   const [dayDate, setDayDate] = useState(todayIso);
   const isPhone = useIsPhone();
-  // Phone only: whether ☰ has slid the sidebar in. Not saved.
-  const [phoneOpen, setPhoneOpen] = useState(false);
-  const pinned = state.ui.sidebarPinned;
+  // Choose your workout is showing on the Gym page (the bottom bar's Start opens it). Not saved.
+  const [choosingWorkout, setChoosingWorkout] = useState(false);
+  // The "End session?" question is showing. Not saved.
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
   // Calendar reminders showing in the app right now: [{ key, message }]. Not saved.
   const [eventAlerts, setEventAlerts] = useState([]);
 
@@ -167,15 +170,6 @@ export default function App() {
       if (permission !== "unsupported") setBadgePermission(permission);
       if (permission === "denied") showToast("Notifications are blocked — you'll only see reminders inside the app");
     });
-  }
-
-  // Tells the CSS how much room to leave on the left for the sidebar.
-  useEffect(() => {
-    document.documentElement.dataset.sidebar = isPhone ? "phone" : pinned ? "pinned" : "tucked";
-  }, [isPhone, pinned]);
-
-  function setPinned(sidebarPinned) {
-    setState((s) => ({ ...s, ui: { ...s.ui, sidebarPinned } }));
   }
 
   const closeToast = useCallback(() => setToast(null), []);
@@ -340,11 +334,31 @@ export default function App() {
     forgetLift: (name) => setGym((g) => ({ ...g, customLifts: g.customLifts.filter((l) => l !== name) })),
   };
 
-  // From the sidebar, Notes opens on its default selection.
+  // From the bottom bar, Notes opens on its default selection. Leaving a page closes Choose
+  // your workout, as it always has (it isn't remembered).
   function goToPage(next) {
     if (next === "notes") setNotesSelected(null);
+    if (next !== page) setChoosingWorkout(false);
     setPage(next);
   }
+
+  // Bottom bar Start, from any page: the Gym page's Choose your workout (picking a plan starts it).
+  function startWorkout() {
+    setChoosingWorkout(true);
+    setPage("gym");
+  }
+
+  // After "End session?" → End: a toast with the sets logged (if any), then the session ends.
+  // A session whose plan was deleted counts as No plan.
+  function endWorkout() {
+    const { session } = gymSession;
+    const plan = gymOf(stateRef.current).plans.find((p) => p.id === session.planId);
+    const n = session.setsLogged;
+    if (n > 0) showToast(`${plan ? plan.name : "Gym session"} done — ${n} ${n === 1 ? "set" : "sets"}`);
+    gymSession.actions.endSession();
+    setConfirmingEnd(false);
+  }
+  const cancelEnd = useCallback(() => setConfirmingEnd(false), []);
 
   return (
     <>
@@ -382,6 +396,8 @@ export default function App() {
           gymSession={gymSession}
           onToast={showToast}
           onAddEvent={eventActions.add}
+          choosing={choosingWorkout}
+          onChoosing={setChoosingWorkout}
         />
       ) : page === "notes" ? (
         <NotesPage
@@ -425,16 +441,7 @@ export default function App() {
           }
         />
       )}
-      <Sidebar
-        page={page}
-        onPage={goToPage}
-        pinned={pinned}
-        onPin={() => setPinned(true)}
-        onTuck={() => setPinned(false)}
-        isPhone={isPhone}
-        phoneOpen={phoneOpen}
-        onPhoneOpen={() => setPhoneOpen(true)}
-        onPhoneClose={() => setPhoneOpen(false)}
+      <SettingsMenu
         onExport={downloadBackup}
         onImport={importBackup}
         onReminder={() => setReminderOpen(true)}
@@ -443,6 +450,22 @@ export default function App() {
         badgePermission={badgePermission}
         reminderTime={state.settings.reminderTime}
       />
+      <BottomNav
+        page={page}
+        onPage={goToPage}
+        sessionActive={gymSession.session.active}
+        onStart={startWorkout}
+        onEnd={() => setConfirmingEnd(true)}
+      />
+      {confirmingEnd && (
+        <ConfirmDialog
+          title="End session?"
+          message="Your logged sets stay saved."
+          confirmLabel="End"
+          onConfirm={endWorkout}
+          onCancel={cancelEnd}
+        />
+      )}
       {reminderOpen && (
         <ReminderModal
           time={state.settings.reminderTime}

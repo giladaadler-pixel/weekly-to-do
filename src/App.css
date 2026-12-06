@@ -117,7 +117,7 @@ body {
 #root {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--pad-top) - var(--pad-bottom));
+  height: calc(100dvh - var(--pad-top) - var(--nav-space) - 1rem);
 }
 
 .week-page {
@@ -702,7 +702,7 @@ body {
 
 .modal-backdrop {
   position: fixed;
-  /* Above the sidebar (50–60). */
+  /* Above the bottom bar (70) and the settings box (75–80). */
   z-index: 100;
   inset: 0;
   display: flex;
@@ -1056,163 +1056,196 @@ body {
   font-size: 0.95rem;
 }
 
-/* Same height as the top bar's row, so ☰ (in the sidebar) lines up with it. */
-.menu-button {
-  box-sizing: border-box;
-  height: 2rem;
-  min-width: 2rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: none;
-  color: var(--text);
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-
-/* Sidebar on the left. Tucked shows only the icon strip; peek slides the full
-   sidebar over the page; pinned pushes the page right so nothing hides behind it.
-   ☰ stays fixed in the top-left corner, level with the top bar (body padding is 1rem),
-   so it's the first thing in the strip and sits just left of the ◀ week arrow. */
-:root {
-  /* Both include the left safe area (a notch in landscape), which the panel pads. */
-  --sidebar-strip: calc(3rem + var(--safe-left));
-  --sidebar-full: calc(14rem + var(--safe-left));
-}
-
-/* Body padding adds 1rem on top of these. */
-[data-sidebar="tucked"] #root {
-  margin-left: calc(var(--sidebar-strip) + 0.5rem - var(--pad-left));
-}
-
-[data-sidebar="pinned"] #root {
-  margin-left: calc(var(--sidebar-full) + 1rem - var(--pad-left));
-}
-
-/* Phones have no strip: only the top bar makes room for ☰ at its left. It keeps ☰'s
-   height even when empty (Accomplishments, Notes), so page titles start below ☰. */
-[data-sidebar="phone"] .top-bar {
-  min-height: 2rem;
-  padding-left: calc(var(--sidebar-strip) - var(--pad-left));
-}
-
-/* The <aside> only groups ☰, the backdrop and the panel; each places itself. */
-.sidebar {
-  display: contents;
-}
-
-.sidebar .menu-button {
+/* ===================== Settings button and box =====================
+   The gear sits in the top-left corner of every page. It opens a floating card anchored
+   under it (like an account popup): a title, ✕, and the settings in two groups of rounded
+   rows. A transparent backdrop catches taps outside it. */
+.settings-button {
   position: fixed;
   z-index: 60;
   top: var(--pad-top);
   left: calc(0.5rem + var(--safe-left));
-}
-
-.sidebar-panel {
-  position: fixed;
-  z-index: 50;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
-  width: var(--sidebar-full);
-  /* Room at the top for ☰. */
-  padding: calc(var(--pad-top) + 2.5rem) 0.5rem calc(0.5rem + var(--safe-bottom)) calc(0.5rem + var(--safe-left));
-  border-right: 1px solid var(--border);
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
   background: var(--card-bg);
-  overflow: hidden;
-  transition: width 0.15s ease, translate 0.2s ease;
-}
-
-.sidebar.tucked .sidebar-panel {
-  width: var(--sidebar-strip);
+  color: var(--text);
   cursor: pointer;
 }
 
-.sidebar.peek .sidebar-panel {
-  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+.settings-button:hover,
+.settings-button[aria-expanded="true"] {
+  border-color: var(--accent-line);
+  color: var(--accent);
 }
 
-.sidebar.tucked .sidebar-label {
-  display: none;
+/* Every page's top bar leaves room for the gear on its left, and keeps the gear's height
+   even when empty (Accomplishments, Notes), so page titles start below it. */
+.top-bar {
+  min-height: 2.25rem;
+  padding-left: calc(2.25rem + var(--safe-left));
 }
 
-.sidebar-pages {
+.settings-backdrop {
+  position: fixed;
+  z-index: 75;
+  inset: 0;
+}
+
+.settings-card {
+  position: fixed;
+  z-index: 80;
+  top: calc(var(--pad-top) + 2.75rem);
+  left: calc(0.5rem + var(--safe-left));
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.6rem;
+  width: min(22rem, calc(100vw - 1rem - var(--safe-left) - var(--safe-right)));
+  max-height: calc(100dvh - var(--pad-top) - 3.25rem - var(--nav-space));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 28px;
+  background: var(--card-bg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  animation: settings-in 0.16s ease-out;
+  transform-origin: top left;
 }
 
-.sidebar-page {
+/* Phones: the full width, with the same margin on both sides. */
+@media (max-width: 480px) {
+  .settings-card {
+    right: calc(0.5rem + var(--safe-right));
+    width: auto;
+  }
+}
+
+@keyframes settings-in {
+  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.settings-head {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  min-height: 42px;
-  padding: 0.45rem 0.5rem;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.15s, background 0.15s;
+  justify-content: space-between;
+  padding: 0.1rem 0.1rem 0.1rem 0.6rem;
 }
 
-/* Inset, so the panel's edge never clips the ring. */
-.sidebar button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.settings-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
-.sidebar.tucked .sidebar-page {
+.settings-close {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  padding: 0.45rem 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
 }
 
-.sidebar-page:hover {
+.settings-close:hover {
   background: var(--tile-bg);
   color: var(--text);
 }
 
-.sidebar-page[aria-current="page"] {
-  background: var(--accent-soft);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--accent-line);
+/* A group: rows touching with a 2px gap, rounded as one block (big outer corners). */
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.sidebar-page[aria-current="page"] .sidebar-icon {
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 3.25rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--tile-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-row .icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.settings-row:hover {
+  background: color-mix(in srgb, var(--tile-bg) 70%, var(--border-strong));
+}
+
+.settings-row:hover .icon {
   color: var(--accent);
 }
 
-/* Right-edge extras: the reminder time pill and the badge switch. Tucked shows icons only. */
-.sidebar-trail {
+.settings-row:focus-visible,
+.settings-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.settings-group > :first-child {
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+}
+
+.settings-group > :last-child {
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+}
+
+.settings-row-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-time {
   flex-shrink: 0;
-  margin-left: auto;
-}
-
-.sidebar.tucked .sidebar-trail {
-  display: none;
-}
-
-.sidebar-time {
   padding: 0.12rem 0.42rem;
   border-radius: 5px;
   background: var(--chip-low-bg);
-  font-size: 0.7rem;
   color: var(--chip-low);
+  font-size: 0.75rem;
+}
+
+.settings-note {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  background: var(--tile-bg);
+  color: var(--high);
+  font-size: 0.8rem;
+  line-height: 1.35;
 }
 
 .switch {
   position: relative;
+  flex-shrink: 0;
   box-sizing: border-box;
   width: 34px;
   height: 20px;
   border-radius: 99px;
-  background: var(--border);
+  background: var(--border-strong);
   transition: background 0.15s;
 }
 
@@ -1235,34 +1268,168 @@ body {
   left: 17px;
 }
 
-.sidebar-icon {
-  font-size: 1.1rem;
+/* ===================== Bottom navigation =====================
+   Five even slots: Week · Accomplishments · [session] · Gym · Notes, each an icon over a
+   small label. Phones: a bar across the bottom, above the home indicator. Wider screens: a
+   floating, centered 520px bar. --nav-space is the room the page leaves for it. */
+:root {
+  --nav-h: 4rem;
+  --nav-gap: 0px;
+  --nav-space: calc(var(--nav-h) + var(--nav-gap) + var(--safe-bottom));
 }
 
-/* Phones: no strip. ☰ slides the panel in from the left over a dim backdrop. */
-.sidebar.phone .sidebar-panel {
-  width: calc(min(16rem, 85vw) + var(--safe-left));
-  translate: -100% 0;
-  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+@media (min-width: 701px) {
+  :root {
+    --nav-gap: 0.75rem;
+  }
 }
 
-.sidebar.phone.open .sidebar-panel {
-  translate: 0 0;
+body {
+  padding-bottom: calc(var(--nav-space) + 1rem);
 }
 
-.sidebar.phone:not(.open) .sidebar-panel {
-  visibility: hidden;
-  transition: translate 0.2s ease, visibility 0s 0.2s;
-}
-
-.sidebar-backdrop {
+.bottom-nav {
   position: fixed;
-  z-index: 45;
-  inset: 0;
-  background: var(--backdrop);
+  z-index: 70;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding-bottom: var(--safe-bottom);
+  border-top: 1px solid var(--border);
+  background: rgba(5, 6, 8, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
-/* Phones: tighten the top bar so it fits beside ☰. */
+.bottom-nav-inner {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: var(--nav-h);
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 calc(0.25rem + var(--safe-left)) 0 calc(0.25rem + var(--safe-right));
+}
+
+@media (min-width: 701px) {
+  .bottom-nav {
+    left: 50%;
+    right: auto;
+    bottom: calc(var(--nav-gap) + var(--safe-bottom));
+    width: min(520px, calc(100vw - 2rem));
+    translate: -50% 0;
+    padding-bottom: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bottom-nav-item:hover {
+  color: var(--text);
+}
+
+.bottom-nav-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.bottom-nav-item[aria-current="page"] {
+  color: var(--text);
+}
+
+.bottom-nav-item[aria-current="page"] .icon {
+  color: var(--accent);
+}
+
+.bottom-nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bottom-nav-item[aria-current="page"] .bottom-nav-label {
+  font-weight: 700;
+}
+
+.bottom-nav-label .label-short {
+  display: none;
+}
+
+/* Phones: "Accomplishments" won't fit its slot, so it shows the short label. */
+@media (max-width: 700px) {
+  .bottom-nav-label .label-full {
+    display: none;
+  }
+
+  .bottom-nav-label .label-short {
+    display: inline;
+  }
+}
+
+/* The middle button: a bigger cyan block with + (Start), or an outlined one with ■ (End). */
+.bottom-nav-session {
+  color: var(--text);
+}
+
+.bottom-nav-session-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 3.1rem;
+  height: 2.15rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: 0 0 18px var(--accent-glow);
+  transition: background 0.15s, color 0.15s;
+}
+
+.bottom-nav-session .icon {
+  stroke-width: 2.4;
+}
+
+.bottom-nav-session.is-active .bottom-nav-session-face {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.bottom-nav-session.is-active .icon {
+  fill: currentColor;
+}
+
+.bottom-nav-session .bottom-nav-label {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-card {
+    animation: none;
+  }
+}
+
+/* Phones: tighten the top bar so it fits beside the gear. */
 @media (max-width: 700px) {
   .top-bar {
     flex-wrap: wrap;
@@ -1272,13 +1439,6 @@ body {
   .week-range {
     min-width: 0;
   }
-}
-
-/* Backup tools sit below a divider under the pages. */
-.sidebar-divider {
-  margin: 0.5rem 0.25rem;
-  border: none;
-  border-top: 1px solid var(--border);
 }
 
 /* Phones: 16px text in fields so iPhone Safari doesn't zoom in when one is tapped. */
@@ -1595,18 +1755,6 @@ body {
   margin-left: auto;
 }
 
-.sidebar-note {
-  margin: 0 0.5rem 0.25rem 2.1rem;
-  font-size: 0.75rem;
-  line-height: 1.3;
-  white-space: normal;
-  color: var(--high);
-}
-
-.sidebar.tucked .sidebar-note {
-  display: none;
-}
-
 .modal-note {
   margin: 0;
   font-size: 0.9rem;
@@ -1624,7 +1772,7 @@ body {
 @media (max-width: 700px) {
   #root {
     height: auto;
-    min-height: calc(100dvh - var(--pad-top) - var(--pad-bottom));
+    min-height: calc(100dvh - var(--pad-top) - var(--nav-space) - 1rem);
   }
 
   .week {
@@ -1672,14 +1820,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .goal-chip { border-radius: var(--radius-md); }
 
 /* Top bar */
-.week-nav button, .menu-button { border-radius: var(--radius-sm); background: var(--card-bg); color: var(--text); }
+.week-nav button { border-radius: var(--radius-sm); background: var(--card-bg); color: var(--text); }
 .week-nav button { min-width: 2rem; height: 2rem; border: 1px solid var(--border-strong); font-size: 1.1rem; cursor: pointer; }
 .stats { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; }
 .stats-meter { display: inline-block; width: 8rem; height: 4px; border-radius: var(--radius-pill); background: var(--progress-track); overflow: hidden; }
 .stats-meter span { display: block; height: 100%; border-radius: inherit; background: var(--progress-fill); }
 
-/* Sidebar */
-.sidebar-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
 
 /* Shared building blocks */
 /* Card: a rounded dark box with a thin border. .card is the same as .panel. */
@@ -1749,8 +1895,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .day-tasks { display: flex; flex-direction: column; gap: 0.4rem; }
 
 /* Gym page */
-.gym-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; }
-.gym-header .accent-button, .gym-header .ghost-button { padding: 0 1.1rem; }
+.gym-header { display: flex; flex-direction: column; gap: 0.15rem; }
 .gym-session-note { margin: -0.75rem 0 0; }
 .gym-page > .panel, .gym-panel > .panel { display: flex; flex-direction: column; gap: 0.9rem; }
 .gym-panel { display: flex; flex-direction: column; gap: 1.25rem; }
@@ -1871,7 +2016,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Toast: a short confirmation at the bottom centre. */
 .toast {
   position: fixed;
-  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  bottom: calc(var(--nav-space) + 0.75rem);
   left: 50%;
   z-index: 80;
   translate: -50% 0;

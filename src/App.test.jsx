@@ -4,6 +4,7 @@ import { act } from "react";
 import App from "./App.jsx";
 import { STORAGE_KEY } from "./lib/storage.js";
 import { TOAST_MS } from "./components/Toast.jsx";
+import { SESSION_KEY, IDLE_SESSION } from "./lib/restTimer.js";
 
 vi.mock("./lib/download.js", () => ({ downloadFile: vi.fn() }));
 
@@ -27,7 +28,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const tool = (name) => [...container.querySelectorAll(".sidebar-tool")].find((b) => b.title === name);
+const settingsButton = () => container.querySelector(".settings-button");
+const settingsCard = () => container.querySelector(".settings-card");
+// Opens the settings card (if it's closed) and finds a row by its label. Call it outside
+// act(): inside one, the card hasn't opened yet.
+function tool(name) {
+  if (!settingsCard()) act(() => settingsButton().click());
+  return [...container.querySelectorAll(".settings-row")].find((b) => b.textContent.includes(name));
+}
+const navItem = (label) => container.querySelector(`.bottom-nav [aria-label="${label}"]`);
 const toast = () => document.body.querySelector(".toast[role='status']");
 
 async function importText(text) {
@@ -41,7 +50,8 @@ async function importText(text) {
 describe("backup toasts", () => {
   it("says Backup downloaded after exporting, then closes itself", () => {
     vi.useFakeTimers();
-    act(() => tool("Export backup").click());
+    const exportRow = tool("Export backup");
+    act(() => exportRow.click());
     expect(toast().textContent).toBe("Backup downloaded");
     act(() => vi.advanceTimersByTime(TOAST_MS - 1));
     expect(toast()).not.toBeNull();
@@ -74,10 +84,10 @@ describe("backup toasts", () => {
 });
 
 describe("starting page", () => {
-  const current = () => container.querySelector("nav .sidebar-page[aria-current='page']");
+  const current = () => container.querySelector(".bottom-nav [aria-current='page']");
 
   it("opens on Gym", () => {
-    expect(current().textContent).toBe("Gym");
+    expect(current().getAttribute("aria-label")).toBe("Gym");
     expect(container.querySelector(".gym-page")).not.toBeNull();
     expect(container.querySelector(".week-page")).toBeNull();
   });
@@ -92,7 +102,133 @@ describe("starting page", () => {
     }));
     root = createRoot(container);
     act(() => root.render(<App />));
-    expect(current().textContent).toBe("Gym");
+    expect(current().getAttribute("aria-label")).toBe("Gym");
     expect(container.querySelector(".gym-page")).not.toBeNull();
+  });
+});
+
+describe("bottom bar", () => {
+  const items = () =>
+    [...container.querySelectorAll(".bottom-nav button")].map((b) => b.getAttribute("aria-label"));
+
+  it("has Week, Accomplishments, the session button, Gym and Notes, and no sidebar", () => {
+    expect(items()).toEqual(["Week", "Accomplishments", "Start gym session", "Gym", "Notes"]);
+    expect(container.querySelector(".sidebar")).toBeNull();
+  });
+
+  it("switches between all four pages and marks the current one", () => {
+    const pages = { Week: ".week-page", Accomplishments: ".accomplishments-page", Notes: ".notes-page", Gym: ".gym-page" };
+    for (const [label, selector] of Object.entries(pages)) {
+      act(() => navItem(label).click());
+      expect(container.querySelector(selector)).not.toBeNull();
+      expect(navItem(label).getAttribute("aria-current")).toBe("page");
+      const others = Object.keys(pages).filter((l) => l !== label);
+      for (const other of others) expect(navItem(other).hasAttribute("aria-current")).toBe(false);
+    }
+  });
+});
+
+describe("gym session from the bottom bar", () => {
+  function renderWith(state, session) {
+    act(() => root.unmount());
+    window.localStorage.clear();
+    if (state) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (session) window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    root = createRoot(container);
+    act(() => root.render(<App />));
+  }
+  const push = { id: "p1", name: "Push day", exercises: ["Bench press"] };
+  const withPlan = { gym: { logs: [], lifts: [], customLifts: [], plans: [push] } };
+  const savedSession = () => JSON.parse(window.localStorage.getItem(SESSION_KEY));
+  const dialog = () => document.body.querySelector('[role="alertdialog"]');
+  const dialogButton = (text) => [...dialog().querySelectorAll("button")].find((b) => b.textContent === text);
+
+  it("Start on another page opens Choose your workout on Gym; picking a plan starts it", () => {
+    renderWith(withPlan);
+    act(() => navItem("Week").click());
+    act(() => navItem("Start gym session").click());
+    expect(container.querySelector(".gym-page .choose-workout")).not.toBeNull();
+    expect(navItem("Gym").getAttribute("aria-current")).toBe("page");
+    act(() => container.querySelector(".plan-card-pick").click());
+    expect(savedSession()).toMatchObject({ active: true, planId: "p1" });
+    expect(container.querySelector(".choose-workout")).toBeNull();
+    // The middle button now ends the session.
+    expect(navItem("End gym session").textContent).toBe("End");
+  });
+
+  it("leaving Gym closes Choose your workout without starting", () => {
+    renderWith(withPlan);
+    act(() => navItem("Start gym session").click());
+    act(() => navItem("Notes").click());
+    act(() => navItem("Gym").click());
+    expect(container.querySelector(".choose-workout")).toBeNull();
+    expect(savedSession()?.active ?? false).toBe(false);
+  });
+
+  it("End asks first: Cancel keeps the session, End ends it and says how many sets", () => {
+    renderWith(withPlan, { ...IDLE_SESSION, active: true, startedAt: 0, planId: "p1", setsLogged: 9 });
+    act(() => navItem("Week").click());
+    act(() => navItem("End gym session").click());
+    expect(dialog().getAttribute("aria-label")).toBe("End session?");
+    act(() => dialogButton("Cancel").click());
+    expect(dialog()).toBeNull();
+    expect(savedSession().active).toBe(true);
+    act(() => navItem("End gym session").click());
+    act(() => dialogButton("End").click());
+    expect(dialog()).toBeNull();
+    expect(savedSession().active).toBe(false);
+    expect(toast().textContent).toBe("Push day done — 9 sets");
+    expect(navItem("Start gym session")).not.toBeNull();
+  });
+
+  it("Escape cancels End session?, and ending with no sets shows no message", () => {
+    renderWith(null, { ...IDLE_SESSION, active: true, startedAt: 0 });
+    act(() => navItem("End gym session").click());
+    act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(dialog()).toBeNull();
+    expect(savedSession().active).toBe(true);
+    act(() => navItem("End gym session").click());
+    act(() => dialogButton("End").click());
+    expect(savedSession().active).toBe(false);
+    expect(toast()).toBeNull();
+  });
+});
+
+describe("settings box", () => {
+  it("opens from the settings button and closes with ✕, a tap outside, or Escape", () => {
+    expect(settingsCard()).toBeNull();
+    act(() => settingsButton().click());
+    expect(settingsCard()).not.toBeNull();
+    expect(settingsButton().getAttribute("aria-expanded")).toBe("true");
+    act(() => container.querySelector(".settings-close").click());
+    expect(settingsCard()).toBeNull();
+    act(() => settingsButton().click());
+    act(() => container.querySelector(".settings-backdrop").click());
+    expect(settingsCard()).toBeNull();
+    act(() => settingsButton().click());
+    act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(settingsCard()).toBeNull();
+  });
+
+  it("is on every page", () => {
+    for (const label of ["Week", "Accomplishments", "Notes", "Gym"]) {
+      act(() => navItem(label).click());
+      expect(settingsButton()).not.toBeNull();
+    }
+  });
+
+  it("Daily reminder shows its time and opens the reminder popup, closing the box", () => {
+    expect(tool("Daily reminder").textContent).toContain("08:00");
+    const reminderRow = tool("Daily reminder");
+    act(() => reminderRow.click());
+    expect(settingsCard()).toBeNull();
+    expect(document.body.querySelector('.modal[aria-label="Daily reminder"]')).not.toBeNull();
+  });
+
+  it("Home-screen widget opens the widget popup", () => {
+    const widgetRow = tool("Home-screen widget");
+    act(() => widgetRow.click());
+    expect(settingsCard()).toBeNull();
+    expect(document.body.querySelector('.modal[aria-label="Home-screen widget"]')).not.toBeNull();
   });
 });

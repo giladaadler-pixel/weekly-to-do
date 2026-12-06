@@ -13,24 +13,29 @@ const TABS = [
   { id: "plans", label: "Plans" },
 ];
 
-// The Gym page: a header with the session button, then three tabs (with a small button at
+// The Gym page: a header, then three tabs (with a small button at
 // the right of the tab row: "+ Add/Edit workout plan", which opens Plans, or on Plans
 // "+ Add workout plan", which opens a new plan) — Workout (log a set and the rest timer), History (strength
-// goals and past workouts) and Plans (add and edit plans; never starts a session). "Start gym session"
-// swaps the tabs for "Choose your workout" (GymPlans): your plans, where you add and edit
-// them; picking one starts the session on the Workout tab. Exercises are managed in the plan
+// goals and past workouts) and Plans (add and edit plans; never starts a session). Starting a
+// session (the bottom bar's Start, or the Workout tab's pill) swaps the tabs for "Choose your
+// workout" (GymPlans): your plans, where you add and edit them; picking one starts the session
+// on the Workout tab. Ending a session is the bottom bar's job (App). Exercises are managed in the plan
 // sheet. A remembered tab that no longer exists (the old Plans and Exercises tabs) opens Workout.
 // Starting a session also shows the rest timer on the Week page.
 // gymActions: { addLog({ lift, weight, reps, planId?, planName? }), removeLog(id), addLift({ lift, target, due }), removeLift(id),
 //   addExercise(name), forgetLift(name), savePlan({ id?, name, exercises }), deletePlan(id) }
 // gymSession: { session, left, actions } from useGymSession
-// onToast(message): short messages ("Push day done — 9 sets", "Push day added to …").
+// onToast(message): short messages ("Push day added to …").
+// choosing / onChoosing(bool): whether Choose your workout is showing. The App holds it so the
+// bottom bar can open it from any page; without these props the page keeps its own.
 // The Choose your workout screen isn't remembered: reopening the app shows the tabs.
 // onAddEvent(fields): puts a plan on the Day calendar (see lib/schedule.js makeEvent).
-export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast, onAddEvent }) {
+export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast, onAddEvent, choosing: choosingProp, onChoosing }) {
   const ids = TABS.map((t) => t.id);
   const [tab, setTab] = useState(() => loadTab(ids));
-  const [choosing, setChoosing] = useState(false);
+  const [ownChoosing, setOwnChoosing] = useState(false);
+  const choosing = choosingProp ?? ownChoosing;
+  const setChoosing = onChoosing ?? setOwnChoosing;
   // The Plans tab's new-plan sheet is open (from "+ Add workout plan").
   const [creating, setCreating] = useState(false);
   const onPlans = tab === "plans";
@@ -55,29 +60,11 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
   }
 
 
-  function onEnd() {
-    const n = session.setsLogged;
-    if (n > 0) onToast?.(`${plan ? plan.name : "Gym session"} done — ${n} ${n === 1 ? "set" : "sets"}`);
-    gymSession.actions.endSession();
-  }
-
   return (
     <main className="gym-page">
       <header className="page-header gym-header">
-        <div>
-          <span className="kicker">Training</span>
-          <h1>Gym tracker</h1>
-        </div>
-        {/* On Workout the pill under the chart starts a session, so the header only shows End session. */}
-        {gymSession && !choosing && (active || tab !== "workout") && (
-          <button
-            type="button"
-            className={active ? "ghost-button bordered" : "accent-button"}
-            onClick={active ? onEnd : () => setChoosing(true)}
-          >
-            {active ? "End session" : "Start gym session"}
-          </button>
-        )}
+        <span className="kicker">Training</span>
+        <h1>Gym tracker</h1>
       </header>
       {active && (
         <p className="muted small-text gym-session-note">

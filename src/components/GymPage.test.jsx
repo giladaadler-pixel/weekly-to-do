@@ -44,7 +44,8 @@ const timerActions = () => ({
   setDuration: vi.fn(),
 });
 
-function renderGym(session = IDLE_SESSION, actions = timerActions(), g = gym, onToast = vi.fn(), onAddEvent = vi.fn()) {
+// extra: more props, like choosing / onChoosing (the App holds Choose your workout).
+function renderGym(session = IDLE_SESSION, actions = timerActions(), g = gym, onToast = vi.fn(), onAddEvent = vi.fn(), extra = {}) {
   act(() =>
     root.render(
       <GymPage
@@ -54,6 +55,7 @@ function renderGym(session = IDLE_SESSION, actions = timerActions(), g = gym, on
         gymSession={{ session, left: 90, actions }}
         onToast={onToast}
         onAddEvent={onAddEvent}
+        {...extra}
       />,
     ),
   );
@@ -180,14 +182,16 @@ describe("GymPage", () => {
     expect(reveal().hasAttribute("inert")).toBe(true);
   });
 
-  it("starts and ends a gym session", () => {
+  it("starts a gym session from Choose your workout; the header has no session button", () => {
     const actions = renderGym();
+    expect(container.querySelector(".gym-header button")).toBe(null);
     act(() => button("Start gym session").click());
     act(() => button("Start without a plan").click());
     expect(actions.startSession).toHaveBeenCalledWith(null);
+    // Ending a session is the bottom bar's job (see App tests): no End button here.
     renderGym(startSession(IDLE_SESSION, 0), actions);
-    act(() => button("End session").click());
-    expect(actions.endSession).toHaveBeenCalled();
+    expect(button("End session")).toBeUndefined();
+    expect(container.querySelector(".gym-header button")).toBe(null);
   });
 
   it("lets you pick a rest length", () => {
@@ -272,17 +276,24 @@ describe("Workout tab: this week", () => {
     expect(document.querySelector('[role="dialog"]').getAttribute("aria-label")).toBe("Edit Leg day");
   });
 
-  it("the pill starts a session like the header button, which hides on this tab", () => {
+  it("the pill opens Choose your workout; no tab has a header session button", () => {
     const actions = renderGym();
-    expect(container.querySelector(".gym-header button")).toBe(null);
     act(() => container.querySelector(".gym-pill").click());
     expect(container.querySelector(".choose-workout")).not.toBe(null);
     act(() => button("Start without a plan").click());
     expect(actions.startSession).toHaveBeenCalledWith(null);
-    // On the other tabs the header keeps its button.
     renderGym();
     act(() => tab("History").click());
-    expect(container.querySelector(".gym-header button").textContent).toBe("Start gym session");
+    expect(container.querySelector(".gym-header button")).toBe(null);
+  });
+
+  it("when the App holds Choose your workout, the pill asks it to open", () => {
+    const onChoosing = vi.fn();
+    renderGym(IDLE_SESSION, timerActions(), gym, vi.fn(), vi.fn(), { choosing: false, onChoosing });
+    act(() => container.querySelector(".gym-pill").click());
+    expect(onChoosing).toHaveBeenCalledWith(true);
+    renderGym(IDLE_SESSION, timerActions(), gym, vi.fn(), vi.fn(), { choosing: true, onChoosing });
+    expect(container.querySelector(".choose-workout")).not.toBe(null);
   });
 
   it("during a session the pill says Session in progress", () => {
@@ -290,7 +301,7 @@ describe("Workout tab: this week", () => {
     const pill = container.querySelector(".gym-pill");
     expect(pill.tagName).toBe("SPAN");
     expect(pill.textContent).toBe("Session in progress");
-    expect(container.querySelector(".gym-header button").textContent).toBe("End session");
+    expect(container.querySelector(".gym-header button")).toBe(null);
   });
 });
 
@@ -726,9 +737,9 @@ describe("Plans tab", () => {
     expect(gymActions.deletePlan).toHaveBeenCalledWith("p1");
   });
 
-  it("keeps the Add/Edit button by the tabs during a session; the header has only End session", () => {
+  it("keeps the Add/Edit button by the tabs during a session; the header has no buttons", () => {
     renderGym(startSession(IDLE_SESSION, 0, "p1"), timerActions(), { ...gym, plans: [push] });
-    expect([...container.querySelectorAll(".gym-header button")].map((b) => b.textContent)).toEqual(["End session"]);
+    expect(container.querySelectorAll(".gym-header button").length).toBe(0);
     expect(container.querySelector(".gym-tabs-add").getAttribute("aria-label")).toBe("+ Add/Edit workout plan");
   });
 });
@@ -747,12 +758,15 @@ describe("Doing a workout", () => {
 
   beforeEach(() => gymActions.addLog.mockClear());
 
-  it("Start gym session shows your plans; tapping one starts it on the Workout tab", () => {
+  it("Choose your workout shows your plans; tapping one starts it on the Workout tab", () => {
     localStorage.setItem(TAB_KEY, "history");
-    const actions = renderGym(IDLE_SESSION, timerActions(), withPlan);
-    act(() => button("Start gym session").click());
+    const onChoosing = vi.fn();
+    // The bottom bar's Start, from the History tab.
+    const actions = renderGym(IDLE_SESSION, timerActions(), withPlan, vi.fn(), vi.fn(), { choosing: true, onChoosing });
     act(() => container.querySelector(".plan-card-pick").click());
     expect(actions.startSession).toHaveBeenCalledWith("p1");
+    expect(onChoosing).toHaveBeenCalledWith(false);
+    renderGym(IDLE_SESSION, actions, withPlan, vi.fn(), vi.fn(), { choosing: false, onChoosing });
     expect(container.querySelector(".gym-plans")).toBe(null);
     expect(tab("Workout").getAttribute("aria-selected")).toBe("true");
   });
@@ -785,22 +799,6 @@ describe("Doing a workout", () => {
     renderGym(startSession(IDLE_SESSION, 0, "gone"), timerActions(), withPlan);
     expect(container.querySelector(".plan-exercise")).toBe(null);
     expect(container.querySelector(".lift-field")).not.toBe(null);
-  });
-
-  it("End session shows how many sets were logged", () => {
-    const onToast = vi.fn();
-    const session = { ...startSession(IDLE_SESSION, 0, "p1"), setsLogged: 9 };
-    const actions = renderGym(session, timerActions(), withPlan, onToast);
-    act(() => button("End session").click());
-    expect(onToast).toHaveBeenCalledWith("Push day done — 9 sets");
-    expect(actions.endSession).toHaveBeenCalled();
-  });
-
-  it("End session with no sets shows no message", () => {
-    const onToast = vi.fn();
-    renderGym(startSession(IDLE_SESSION, 0), timerActions(), withPlan, onToast);
-    act(() => button("End session").click());
-    expect(onToast).not.toHaveBeenCalled();
   });
 });
 
