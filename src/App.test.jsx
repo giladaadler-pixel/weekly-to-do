@@ -111,13 +111,14 @@ describe("bottom bar", () => {
   const items = () =>
     [...container.querySelectorAll(".bottom-nav button")].map((b) => b.getAttribute("aria-label"));
 
-  it("has Week, Accomplishments, the session button, Gym and Notes, and no sidebar", () => {
-    expect(items()).toEqual(["Week", "Accomplishments", "Start gym session", "Gym", "Notes"]);
+  it("has Week, Wins, the session button, Gym and Notes, and no sidebar", () => {
+    expect(items()).toEqual(["Week", "Wins", "Start gym session", "Gym", "Notes"]);
+    expect(navItem("Wins").textContent).toBe("Wins");
     expect(container.querySelector(".sidebar")).toBeNull();
   });
 
   it("switches between all four pages and marks the current one", () => {
-    const pages = { Week: ".week-page", Accomplishments: ".accomplishments-page", Notes: ".notes-page", Gym: ".gym-page" };
+    const pages = { Week: ".week-page", Wins: ".accomplishments-page", Notes: ".notes-page", Gym: ".gym-page" };
     for (const [label, selector] of Object.entries(pages)) {
       act(() => navItem(label).click());
       expect(container.querySelector(selector)).not.toBeNull();
@@ -211,7 +212,7 @@ describe("settings box", () => {
   });
 
   it("is on every page", () => {
-    for (const label of ["Week", "Accomplishments", "Notes", "Gym"]) {
+    for (const label of ["Week", "Wins", "Notes", "Gym"]) {
       act(() => navItem(label).click());
       expect(settingsButton()).not.toBeNull();
     }
@@ -230,5 +231,41 @@ describe("settings box", () => {
     act(() => widgetRow.click());
     expect(settingsCard()).toBeNull();
     expect(document.body.querySelector('.modal[aria-label="Home-screen widget"]')).not.toBeNull();
+  });
+});
+
+describe("page headers", () => {
+  const header = () => {
+    const h = container.querySelector(".page-header");
+    return [h.querySelector(".kicker").textContent, h.querySelector("h1").textContent];
+  };
+
+  it("every page has a small label over its title, with no emoji and no Gym label by the gear", () => {
+    const titles = {};
+    for (const label of ["Week", "Wins", "Gym", "Notes"]) {
+      act(() => navItem(label).click());
+      titles[label] = header();
+      expect(container.querySelectorAll(".page-header")).toHaveLength(1);
+    }
+    expect(titles).toEqual({
+      Week: ["Planner", "Week"],
+      Wins: ["Finished goals", "Accomplishments"],
+      Gym: ["Training", "Gym tracker"],
+      Notes: ["Goal notes", "Notes"],
+    });
+    expect(container.querySelector(".page-name")).toBeNull();
+  });
+
+  it("Week keeps its week range and arrows under the title", () => {
+    act(() => navItem("Week").click());
+    const h = container.querySelector(".page-header");
+    expect(h.querySelector(".week-range")).not.toBeNull();
+    expect(h.querySelector('[aria-label="Previous week"]')).not.toBeNull();
+    expect(h.querySelector('[aria-label="Next week"]')).not.toBeNull();
+  });
+
+  it("the add-goal button reads + Create new goal", () => {
+    act(() => navItem("Week").click());
+    expect(container.querySelector(".create-goal").textContent).toBe("+ Create new goal");
   });
 });

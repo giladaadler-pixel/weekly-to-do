@@ -21,7 +21,9 @@ const volumeOf = (logs) => logs.reduce((sum, l) => sum + l.weight * l.reps, 0);
 const heaviest = (logs) => logs.reduce((best, l) => Math.max(best, l.weight), 0);
 
 // {
-//   days: [{ date, sets }] Sun–Sat, sessions (days with a set), sets, lastSets,
+//   days: [{ date, sets, letter }] Sun–Sat (letter: first letter of that day's workout —
+//   its plan name, or "W" for a workout without one; "" on a rest day),
+//   sessions (days with a set), lastSessions, sets, lastSets,
 //   volume, lastVolume, bestBench (all-time, 0 if none), benchPR (set this week),
 //   donePlanIds: Set of plans done this week (as History groups them).
 // }
@@ -31,22 +33,28 @@ export function weekSummary(logs, plans, todayIso) {
   const lastDates = weekDays(addDays(start, -7));
   const thisWeek = logs.filter((l) => dates.includes(l.date));
   const lastWeek = logs.filter((l) => lastDates.includes(l.date));
-  const days = dates.map((date) => ({ date, sets: thisWeek.filter((l) => l.date === date).length }));
+  const workouts = groupWorkouts(logs, plans).filter((w) => dates.includes(w.date));
+  const days = dates.map((date) => {
+    // groupWorkouts is newest first, so the last one that day is the first workout.
+    const first = workouts.filter((w) => w.date === date).at(-1);
+    return {
+      date,
+      sets: thisWeek.filter((l) => l.date === date).length,
+      letter: first ? first.name.trim().charAt(0).toUpperCase() : "",
+    };
+  });
 
   const bench = logs.filter((l) => l.lift === BENCH);
   const bestBench = heaviest(bench);
   const bestBefore = heaviest(bench.filter((l) => l.date < start));
   const benchPR = bestBench > bestBefore && thisWeek.some((l) => l.lift === BENCH && l.weight === bestBench);
 
-  const donePlanIds = new Set(
-    groupWorkouts(logs, plans)
-      .filter((w) => w.planId && dates.includes(w.date))
-      .map((w) => w.planId),
-  );
+  const donePlanIds = new Set(workouts.filter((w) => w.planId).map((w) => w.planId));
 
   return {
     days,
     sessions: days.filter((d) => d.sets > 0).length,
+    lastSessions: new Set(lastWeek.map((l) => l.date)).size,
     sets: thisWeek.length,
     lastSets: lastWeek.length,
     volume: volumeOf(thisWeek),

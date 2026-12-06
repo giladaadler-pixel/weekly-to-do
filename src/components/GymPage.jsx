@@ -6,6 +6,7 @@ import GymPlans from "./GymPlans.jsx";
 import GymHistory from "./GymHistory.jsx";
 import CalendarSheet from "./CalendarSheet.jsx";
 import { MAX_PLANS } from "../lib/plans.js";
+import PageHeader from "./PageHeader.jsx";
 
 const TABS = [
   { id: "workout", label: "Workout" },
@@ -15,9 +16,9 @@ const TABS = [
 
 // The Gym page: a header, then three tabs (with a small button at
 // the right of the tab row: "+ Add/Edit workout plan", which opens Plans, or on Plans
-// "+ Add workout plan", which opens a new plan) — Workout (log a set and the rest timer), History (strength
-// goals and past workouts) and Plans (add and edit plans; never starts a session). Starting a
-// session (the bottom bar's Start, or the Workout tab's pill) swaps the tabs for "Choose your
+// "+ Add workout plan", which opens a new plan) — Workout (log a set, the rest timer, this week and
+// strength goals), History (past workouts) and Plans (add and edit plans; never starts a session). Starting a
+// session (the bottom bar's Start) swaps the tabs for "Choose your
 // workout" (GymPlans): your plans, where you add and edit them; picking one starts the session
 // on the Workout tab. Ending a session is the bottom bar's job (App). Exercises are managed in the plan
 // sheet. A remembered tab that no longer exists (the old Plans and Exercises tabs) opens Workout.
@@ -62,10 +63,7 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
 
   return (
     <main className="gym-page">
-      <header className="page-header gym-header">
-        <span className="kicker">Training</span>
-        <h1>Gym tracker</h1>
-      </header>
+      <PageHeader kicker="Training" title="Gym tracker" />
       {active && (
         <p className="muted small-text gym-session-note">
           <strong className="accent">{plan ? `${plan.name} · session on` : "Session on"}</strong> — the rest timer
@@ -79,7 +77,6 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
           gymActions={gymActions}
           onPick={startWith}
           onBack={() => setChoosing(false)}
-          onCalendar={onAddEvent && setCalendarPlan}
         />
       ) : (
         <>
@@ -136,10 +133,9 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
                 options={options}
                 gymActions={gymActions}
                 gymSession={gymSession}
-                onStart={() => setChoosing(true)}
               />
             )}
-            {tab === "history" && <GymHistory gym={gym} options={options} gymActions={gymActions} />}
+            {tab === "history" && <GymHistory gym={gym} gymActions={gymActions} />}
             {tab === "plans" && (
               <GymPlans
                 gym={gym}

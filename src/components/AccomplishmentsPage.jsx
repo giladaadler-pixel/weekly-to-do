@@ -1,6 +1,7 @@
 import { formatLong, toISO } from "../lib/dates.js";
 import { accomplishments } from "../lib/goals.js";
 import { countFor } from "../lib/notes.js";
+import PageHeader from "./PageHeader.jsx";
 
 // The goal's description on one dim line: the paragraph, or its items joined.
 function goalNotes(goal) {
@@ -12,9 +13,9 @@ export default function AccomplishmentsPage({ goals, notes = [], onMarkNotDone, 
   const done = accomplishments(goals);
   return (
     <main className="accomplishments-page">
-      <h1 className="accomplishments-title">🏆 Accomplishments</h1>
+      <PageHeader kicker="Finished goals" title="Accomplishments" />
       {done.length === 0 ? (
-        <p className="accomplishments-empty">No accomplishments yet. Finish a goal and it'll show up here.</p>
+        <p className="empty-text">No accomplishments yet. Finish a goal and it'll show up here.</p>
       ) : (
         <ul className="accomplishments-list">
           {done.map((goal) => {

@@ -362,15 +362,6 @@ export default function App() {
 
   return (
     <>
-      <TopBar
-        page={page}
-        viewWeek={viewWeek}
-        onPrev={() => setViewWeek((w) => addDays(w, -7))}
-        onNext={() => setViewWeek((w) => addDays(w, 7))}
-        onToday={() => setViewWeek(weekStart(todayIso))}
-        isCurrentWeek={viewWeek === weekStart(todayIso)}
-        stats={weekStats(state, viewWeek)}
-      />
       {page === "day" ? (
         <DayPage
           date={dayDate}
@@ -427,6 +418,17 @@ export default function App() {
           repeatActions={repeatActions}
           goalActions={goalActions}
           onOpenDay={openDay}
+          controls={
+            <TopBar
+              page={page}
+              viewWeek={viewWeek}
+              onPrev={() => setViewWeek((w) => addDays(w, -7))}
+              onNext={() => setViewWeek((w) => addDays(w, 7))}
+              onToday={() => setViewWeek(weekStart(todayIso))}
+              isCurrentWeek={viewWeek === weekStart(todayIso)}
+              stats={weekStats(state, viewWeek)}
+            />
+          }
           banner={
             gymSession.session.active && (
               <RestTimer

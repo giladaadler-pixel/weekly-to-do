@@ -22,7 +22,7 @@ export default function RestTimer({ session, left, actions, compact = false, onO
   );
 
   const clock = (
-    <span className="rest-clock mono" role="timer" aria-live="off">
+    <span className="rest-clock num" role="timer" aria-live="off">
       {done ? "Rest over" : formatClock(left)}
     </span>
   );
@@ -77,7 +77,7 @@ export default function RestTimer({ session, left, actions, compact = false, onO
           >
             −
           </button>
-          <span className="mono rest-length-value">{formatClock(session.duration)}</span>
+          <span className="num rest-length-value">{formatClock(session.duration)}</span>
           <button
             type="button"
             className="square-button small"
@@ -93,7 +93,7 @@ export default function RestTimer({ session, left, actions, compact = false, onO
             <button
               key={p}
               type="button"
-              className={`rest-preset mono${p === session.duration ? " selected" : ""}`}
+              className={`rest-preset num${p === session.duration ? " selected" : ""}`}
               aria-pressed={p === session.duration}
               onClick={() => actions.setDuration(p)}
             >

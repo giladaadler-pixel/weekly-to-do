@@ -20,7 +20,7 @@ export default function GoalsBand({ goals, notes = [], todayIso, goalActions }) 
         />
       ))}
       <button className="create-button create-goal" onClick={() => setCreating(true)}>
-        Create new goal+
+        + Create new goal
       </button>
       {creating && (
         <GoalModal

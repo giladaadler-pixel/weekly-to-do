@@ -108,7 +108,7 @@ export default function DayPage({
           )}
         </div>
         <div className="day-page-actions">
-          <span className="mono muted">
+          <span className="num muted">
             {dayEvents.length} {dayEvents.length === 1 ? "event" : "events"} · {minutes ? formatLength(minutes) : "0h"}
           </span>
           <a className="ghost-button" href={widgetLink(rows, date)} title="Show this day's tasks in the home-screen widget">
@@ -125,7 +125,7 @@ export default function DayPage({
           <div className="cal-inner" style={{ height: 24 * HOUR_PX }}>
             <div className="cal-gutter" aria-hidden="true">
               {HOURS.map((h) => (
-                <span key={h} className="cal-hour-label mono" style={{ top: h * HOUR_PX }}>
+                <span key={h} className="cal-hour-label num" style={{ top: h * HOUR_PX }}>
                   {h === 0 ? "" : formatHour(h)}
                 </span>
               ))}
@@ -162,7 +162,7 @@ export default function DayPage({
                         </span>
                       )}
                     </span>
-                    <span className="cal-event-time mono">
+                    <span className="cal-event-time num">
                       {formatTime12(event.start)}
                       {!short && ` – ${formatTime12(event.start + event.length)}`}
                     </span>

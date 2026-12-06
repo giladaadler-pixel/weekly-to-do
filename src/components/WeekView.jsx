@@ -3,6 +3,7 @@ import { openGoals } from "../lib/goals.js";
 import { overdueTasks } from "../lib/tasks.js";
 import DayColumn from "./DayColumn.jsx";
 import GoalsBand from "./GoalsBand.jsx";
+import PageHeader from "./PageHeader.jsx";
 
 export default function WeekView({
   weekStartIso,
@@ -16,9 +17,13 @@ export default function WeekView({
   goalActions,
   onOpenDay,
   banner = null,
+  controls = null,
 }) {
   return (
     <main className="week-page">
+      <PageHeader kicker="Planner" title="Week">
+        {controls}
+      </PageHeader>
       <GoalsBand goals={openGoals(goals)} notes={notes} todayIso={todayIso} goalActions={goalActions} />
       {banner}
       <div className="week">

@@ -3,7 +3,8 @@ import Icon from "./Icons.jsx";
 // The pages in the bottom bar, left to right; the session button sits in the middle.
 export const LEFT_PAGES = [
   { id: "week", label: "Week" },
-  { id: "accomplishments", label: "Accomplishments", short: "Achieved" },
+  // The page is still called Accomplishments; the bar says Wins to fit its slot.
+  { id: "accomplishments", label: "Wins" },
 ];
 export const RIGHT_PAGES = [
   { id: "gym", label: "Gym" },
@@ -30,16 +31,11 @@ export default function BottomNav({ page, onPage, sessionActive, onStart, onEnd 
         aria-label={p.label}
         onClick={() => onPage(p.id)}
       >
-        <Icon name={p.id} size={22} />
+        <span className="bottom-nav-icon">
+          <Icon name={p.id} size={22} />
+        </span>
         <span className="bottom-nav-label" aria-hidden="true">
-          {p.short ? (
-            <>
-              <span className="label-full">{p.label}</span>
-              <span className="label-short">{p.short}</span>
-            </>
-          ) : (
-            p.label
-          )}
+          {p.label}
         </span>
       </button>
     );

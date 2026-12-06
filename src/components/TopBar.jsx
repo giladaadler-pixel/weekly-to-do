@@ -1,8 +1,8 @@
 import { formatWeekRange } from "../lib/dates.js";
 
+// The Week page's controls, under its title: ‹ week range ›, "This week" (only when viewing
+// another week) and the week's done count. Shows nothing on other pages.
 // stats: { done, total } for the viewed week.
-// onToday jumps back to the week holding today; its button only shows when viewing another week.
-// ☰ lives in the sidebar, lined up with the left end of this bar.
 export default function TopBar({
   page,
   viewWeek,
@@ -13,8 +13,7 @@ export default function TopBar({
   stats,
 }) {
   return (
-    <header className="top-bar">
-      {page === "gym" && <span className="page-name">Gym</span>}
+    <div className="week-bar">
       {page === "week" && (
         <nav className="week-nav">
           <button onClick={onPrev} aria-label="Previous week">
@@ -41,6 +40,6 @@ export default function TopBar({
           </span>
         </span>
       )}
-    </header>
+    </div>
   );
 }

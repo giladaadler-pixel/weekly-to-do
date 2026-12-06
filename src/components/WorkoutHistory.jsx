@@ -27,18 +27,18 @@ export default function WorkoutHistory({ gym, gymActions }) {
       <h2 id="workout-history" className="kicker">
         Workout history
       </h2>
-      {workouts.length === 0 && <p className="muted">No sets logged yet. Log your first set to start tracking.</p>}
+      {workouts.length === 0 && <p className="empty-text">No sets logged yet. Log your first set to start tracking.</p>}
       <ul className="workout-list">
         {workouts.map((w) => (
           <li key={w.key}>
             <button type="button" className="workout-card" onClick={() => show(w.key)}>
               <span className="workout-card-top">
                 <span className="workout-card-name">{w.name}</span>
-                <span className="mono muted small-text">
+                <span className="num muted small-text">
                   {dayLabel(w.date)} {formatShort(w.date)}
                 </span>
               </span>
-              <span className="mono muted small-text">
+              <span className="num muted small-text">
                 {plural(w.exercises.length, "exercise")} · {plural(w.setCount, "set")} · {w.volume.toLocaleString()} lbs
               </span>
               <span className="workout-card-go" aria-hidden="true">
@@ -64,7 +64,7 @@ function WorkoutDetail({ workout, logs, gymActions, onBack }) {
           <h2 id="workout-detail" className="workout-detail-name">
             {workout.name}
           </h2>
-          <span className="mono muted small-text">
+          <span className="num muted small-text">
             {dayLabel(workout.date)} {formatShort(workout.date)} · {plural(workout.setCount, "set")} ·{" "}
             {workout.volume.toLocaleString()} lbs
           </span>
@@ -76,11 +76,11 @@ function WorkoutDetail({ workout, logs, gymActions, onBack }) {
           <ol className="set-list">
             {ex.sets.map((l, i) => (
               <li key={l.id} className="set-row">
-                <span className="mono muted set-date">Set {i + 1}</span>
-                <span className="mono set-lift">
+                <span className="num muted set-date">Set {i + 1}</span>
+                <span className="num set-lift">
                   {l.weight} × {l.reps}
                 </span>
-                {records.has(l.id) && <span className="pr-tag mono">PR</span>}
+                {records.has(l.id) && <span className="pr-tag num">PR</span>}
                 <button
                   className="square-button small"
                   onClick={() => gymActions.removeLog(l.id)}

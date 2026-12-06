@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { createRoot } from "react-dom/client";
-import { act } from "react";
+import { act, useState } from "react";
 import GymPage from "./GymPage.jsx";
 import RestTimer from "./RestTimer.jsx";
 import { IDLE_SESSION, startSession, startTimer } from "../lib/restTimer.js";
@@ -44,18 +44,27 @@ const timerActions = () => ({
   setDuration: vi.fn(),
 });
 
-// extra: more props, like choosing / onChoosing (the App holds Choose your workout).
+// Holds Choose your workout like the App does, opened (as by the bottom bar's Start).
+function ChoosingGym(props) {
+  const [choosing, setChoosing] = useState(true);
+  return <GymPage {...props} choosing={choosing} onChoosing={setChoosing} />;
+}
+
+// extra: more props, like choosing / onChoosing (the App holds Choose your workout), or
+// startChoosing: true to open Choose your workout as the bottom bar's Start does.
 function renderGym(session = IDLE_SESSION, actions = timerActions(), g = gym, onToast = vi.fn(), onAddEvent = vi.fn(), extra = {}) {
+  const { startChoosing, ...rest } = extra;
+  const Page = startChoosing ? ChoosingGym : GymPage;
   act(() =>
     root.render(
-      <GymPage
+      <Page
         gym={g}
         todayIso="2026-10-28"
         gymActions={gymActions}
         gymSession={{ session, left: 90, actions }}
         onToast={onToast}
         onAddEvent={onAddEvent}
-        {...extra}
+        {...rest}
       />,
     ),
   );
@@ -76,14 +85,15 @@ function typeInto(input, value) {
 const button = (text) => [...container.querySelectorAll("button")].find((b) => b.textContent.trim() === text);
 
 describe("GymPage", () => {
-  it("has three tabs and opens on Workout: this week, then the log and rest timer, no plans", () => {
+  it("has three tabs and opens on Workout: log, rest timer, this week, strength goals", () => {
     renderGym();
     expect([...container.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Workout", "History", "Plans"]);
     expect(tab("Workout").getAttribute("aria-selected")).toBe("true");
-    expect(headings()).toEqual(["This week", "Log a set", "Rest timer"]);
-    // Hero, then the This week card, then Log a set beside the rest timer. No old stats strip.
+    expect(headings()).toEqual(["Log a set", "Rest timer", "This week · 0 sessions", "Strength goals"]);
+    // No hero, bar chart or start pill any more.
     const workout = container.querySelector("#gym-panel-workout .gym-workout");
-    expect([...workout.children].map((c) => c.className)).toEqual(["gym-hero", "gym-week-card", "gym-focus"]);
+    expect([...workout.children].map((c) => c.className)).toEqual(["gym-focus", "gym-week-card", "panel strength-goals"]);
+    expect(container.querySelector(".gym-hero, .gym-bars, .gym-pill")).toBe(null);
     expect(container.querySelector(".stat-row")).toBe(null);
     expect(container.querySelector(".gym-plans")).toBe(null);
     expect(container.querySelector(".gym-strip")).toBe(null);
@@ -92,7 +102,7 @@ describe("GymPage", () => {
   it("switches tabs by click and arrow keys, and remembers the last one", () => {
     renderGym();
     act(() => tab("History").click());
-    expect(headings()).toEqual(["Strength goals", "Workout history"]);
+    expect(headings()).toEqual(["Workout history"]);
     expect(container.querySelector('[role="tabpanel"]').getAttribute("aria-labelledby")).toBe("gym-tab-history");
     expect(localStorage.getItem(TAB_KEY)).toBe("history");
     act(() => tab("History").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
@@ -182,16 +192,19 @@ describe("GymPage", () => {
     expect(reveal().hasAttribute("inert")).toBe(true);
   });
 
-  it("starts a gym session from Choose your workout; the header has no session button", () => {
+  it("starts a gym session from Choose your workout; the page has no start or end button", () => {
     const actions = renderGym();
-    expect(container.querySelector(".gym-header button")).toBe(null);
-    act(() => button("Start gym session").click());
+    expect(container.querySelector(".page-header button")).toBe(null);
+    expect(button("Start gym session")).toBeUndefined();
+    act(() => root.unmount());
+    root = createRoot(container);
+    renderGym(IDLE_SESSION, actions, gym, vi.fn(), vi.fn(), { startChoosing: true });
     act(() => button("Start without a plan").click());
     expect(actions.startSession).toHaveBeenCalledWith(null);
     // Ending a session is the bottom bar's job (see App tests): no End button here.
     renderGym(startSession(IDLE_SESSION, 0), actions);
     expect(button("End session")).toBeUndefined();
-    expect(container.querySelector(".gym-header button")).toBe(null);
+    expect(container.querySelector(".page-header button")).toBe(null);
   });
 
   it("lets you pick a rest length", () => {
@@ -222,25 +235,44 @@ describe("Workout tab: this week", () => {
       t.querySelector(".chip")?.textContent ?? null,
     ]);
 
-  it("shows sessions this week and a bar per day, today's highlighted", () => {
+  const title = () => container.querySelector(".gym-week-title").textContent;
+  const dots = () => [...container.querySelectorAll(".gym-dot-col")];
+
+  it("titles the card with sessions this week and shows a dot per day with the plan's letter", () => {
     renderGym(IDLE_SESSION, timerActions(), data);
-    expect(container.querySelector(".gym-hero-value").textContent).toBe("2");
-    expect(container.querySelector(".gym-hero-label").textContent).toBe("Sessions this week");
-    const cols = [...container.querySelectorAll(".gym-bar-col")];
-    expect(cols.map((c) => c.querySelector(".gym-bar-day").textContent).join("")).toBe("SMTWTFS");
-    expect(cols.map((c) => c.querySelector(".gym-bar")?.textContent ?? "")).toEqual(["", "2", "", "1", "", "", ""]);
-    expect(cols[3].classList.contains("is-today")).toBe(true);
-    expect(cols[3].textContent).toContain("Wednesday (today): 1 set");
+    expect(title()).toBe("This week · 2 sessions");
+    expect(dots().map((c) => c.querySelector(".gym-dot-day").textContent).join("")).toBe("SMTWTFS");
+    // Monday was Push day (P); Wednesday's bench fits only Push day too; the rest are empty.
+    expect(dots().map((c) => c.querySelector(".gym-dot").textContent)).toEqual(["", "P", "", "P", "", "", ""]);
+    expect(dots().map((c) => c.classList.contains("is-trained"))).toEqual([false, true, false, true, false, false, false]);
+    expect(dots()[3].classList.contains("is-today")).toBe(true);
+    expect(dots()[3].textContent).toContain("Wednesday (today): 1 set");
+    expect(dots()[0].textContent).toContain("Sunday: rest");
   });
 
-  it("fills the tiles from this week's sets, compared with last week", () => {
+  it("says 1 session, singular; a day without a plan shows W", () => {
+    renderGym(IDLE_SESSION, timerActions(), { ...data, plans: [], logs: logs.slice(4) });
+    expect(title()).toBe("This week · 1 session");
+    expect(dots()[3].querySelector(".gym-dot").textContent).toBe("W");
+  });
+
+  it("fills three tiles from this week's sets, compared with last week (no Rest timer tile)", () => {
     renderGym(IDLE_SESSION, timerActions(), data);
     expect(tiles()).toEqual([
       ["3", "Sets logged", "Up"],
       ["185lbs", "Best bench", "All-time"],
       ["2,005lbs", "Total volume", "Up"],
-      ["1:30", "Rest timer", null],
     ]);
+  });
+
+  it("with nothing this week but sets last week, says what last week was instead of Down", () => {
+    renderGym(IDLE_SESSION, timerActions(), { ...data, logs: logs.slice(0, 2) });
+    expect(tiles()).toEqual([
+      ["0", "Sets logged", "vs 1 last week"],
+      ["185lbs", "Best bench", "All-time"],
+      ["0lbs", "Total volume", "vs 1,000 lbs last week"],
+    ]);
+    expect(container.querySelector(".gym-tile .chip--low")).not.toBe(null);
   });
 
   it("shows a PR chip when the best bench was set this week", () => {
@@ -253,13 +285,12 @@ describe("Workout tab: this week", () => {
 
   it("with no sets or plans shows zeros, no chips and no plan rows", () => {
     renderGym();
-    expect(container.querySelector(".gym-hero-value").textContent).toBe("0");
-    expect(container.querySelector(".gym-bar")).toBe(null);
+    expect(title()).toBe("This week · 0 sessions");
+    expect(container.querySelector(".gym-dot-col.is-trained")).toBe(null);
     expect(tiles()).toEqual([
       ["0", "Sets logged", null],
       ["—", "Best bench", null],
       ["0lbs", "Total volume", null],
-      ["1:30", "Rest timer", null],
     ]);
     expect(container.querySelector(".gym-plan-row")).toBe(null);
     expect(container.textContent).toContain("No workout plans yet.");
@@ -276,32 +307,61 @@ describe("Workout tab: this week", () => {
     expect(document.querySelector('[role="dialog"]').getAttribute("aria-label")).toBe("Edit Leg day");
   });
 
-  it("the pill opens Choose your workout; no tab has a header session button", () => {
-    const actions = renderGym();
-    act(() => container.querySelector(".gym-pill").click());
-    expect(container.querySelector(".choose-workout")).not.toBe(null);
-    act(() => button("Start without a plan").click());
-    expect(actions.startSession).toHaveBeenCalledWith(null);
-    renderGym();
-    act(() => tab("History").click());
-    expect(container.querySelector(".gym-header button")).toBe(null);
-  });
-
-  it("when the App holds Choose your workout, the pill asks it to open", () => {
+  it("when the App holds Choose your workout, it shows in place of the tabs", () => {
     const onChoosing = vi.fn();
-    renderGym(IDLE_SESSION, timerActions(), gym, vi.fn(), vi.fn(), { choosing: false, onChoosing });
-    act(() => container.querySelector(".gym-pill").click());
-    expect(onChoosing).toHaveBeenCalledWith(true);
     renderGym(IDLE_SESSION, timerActions(), gym, vi.fn(), vi.fn(), { choosing: true, onChoosing });
     expect(container.querySelector(".choose-workout")).not.toBe(null);
+    expect(container.querySelector('[role="tablist"]')).toBe(null);
+    act(() => button("Back").click());
+    expect(onChoosing).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("Strength goals on the Workout tab", () => {
+  const toggle = () => container.querySelector(".strength-goals-toggle");
+  const body = () => container.querySelector(".strength-goals .log-reveal");
+
+  beforeEach(() => {
+    gymActions.addLift.mockClear();
+    gymActions.removeLift.mockClear();
   });
 
-  it("during a session the pill says Session in progress", () => {
-    renderGym(startSession(IDLE_SESSION, 0));
-    const pill = container.querySelector(".gym-pill");
-    expect(pill.tagName).toBe("SPAN");
-    expect(pill.textContent).toBe("Session in progress");
-    expect(container.querySelector(".gym-header button")).toBe(null);
+  it("starts as a small closed row with the count, and opens and closes when tapped", () => {
+    renderGym();
+    expect(toggle().textContent).toBe("Strength goals1");
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(body().className).not.toContain("is-open");
+    expect(body().hasAttribute("inert")).toBe(true);
+    act(() => toggle().click());
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect(body().className).toContain("is-open");
+    expect(container.querySelector(".lift-goal-name").textContent).toBe("Bench press 225");
+    act(() => toggle().click());
+    expect(body().className).not.toContain("is-open");
+  });
+
+  it("adds and removes goals as before", () => {
+    renderGym();
+    act(() => toggle().click());
+    const form = container.querySelector(".goal-form");
+    const select = form.querySelector("select");
+    act(() => {
+      select.value = "Squat";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    typeInto(form.querySelector('input[type="number"]'), "315");
+    typeInto(form.querySelector('input[type="date"]'), "2026-12-31");
+    expect(form.querySelector(".goal-form-add").textContent).toBe("+ Add goal");
+    act(() => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(gymActions.addLift).toHaveBeenCalledWith({ lift: "Squat", target: "315", due: "2026-12-31" });
+    act(() => container.querySelector('[aria-label="Remove goal Bench press 225"]').click());
+    expect(gymActions.removeLift).toHaveBeenCalledWith("g1");
+  });
+
+  it("isn't on the History tab", () => {
+    localStorage.setItem(TAB_KEY, "history");
+    renderGym();
+    expect(container.querySelector(".strength-goals")).toBe(null);
   });
 });
 
@@ -398,10 +458,9 @@ describe("Choose your workout: plans", () => {
   const plansSection = () => container.querySelector(".gym-plans");
   const chooser = () => document.querySelector(".plan-chooser");
   const chooserButton = (text) => [...chooser().querySelectorAll("button")].find((b) => b.textContent.trim() === text);
-  // Opens Choose your workout from the header.
+  // Opens Choose your workout, as the bottom bar's Start does.
   function openPlans(g = gym, actions = timerActions()) {
-    renderGym(IDLE_SESSION, actions, g);
-    act(() => button("Start gym session").click());
+    renderGym(IDLE_SESSION, actions, g, vi.fn(), vi.fn(), { startChoosing: true });
     return actions;
   }
   // + Add/Edit workout plan, then a choice in the "Add or edit a plan" list.
@@ -421,18 +480,17 @@ describe("Choose your workout: plans", () => {
   const addButton = () => button("+ Add/Edit workout plan");
   const titles = () => [...plansSection().querySelectorAll("h2")].map((h) => h.textContent);
 
-  it("Start gym session opens Choose your workout instead of starting", () => {
+  it("Choose your workout opens without starting a session", () => {
     const actions = openPlans();
     expect(actions.startSession).not.toHaveBeenCalled();
     expect(container.querySelector('[role="tablist"]')).toBe(null);
-    expect(button("Start gym session")).toBeUndefined();
     expect(titles()).toEqual(["Your workout plans"]);
   });
 
   it("with no plans, says so; Add/Edit goes straight to a new plan", () => {
     openPlans();
     expect(plansSection().textContent).toContain("No plans yet");
-    expect(plansSection().querySelector(".plan-grid")).toBe(null);
+    expect(plansSection().querySelector(".pick-list")).toBe(null);
     expect(plansSection().querySelector(".plan-new-card")).toBe(null);
     expect(addButton().className).toContain("accent-button");
     act(() => addButton().click());
@@ -440,17 +498,24 @@ describe("Choose your workout: plans", () => {
     expect(sheet().getAttribute("aria-label")).toBe("New plan");
   });
 
-  it("shows each plan as a card: lift count, name, pills, Start and Calendar", () => {
-    openPlans({ ...gym, plans: [push, plan(2, ["Squat"])] });
+  it("shows each plan as one compact tappable card: name, lift count, first lifts +N, no Calendar", () => {
+    const seven = { id: "p7", name: "Upper", exercises: ["Bench press", "Lateral raises", "Row", "Curl", "Dip", "Fly", "Shrug"] };
+    const actions = openPlans({ ...gym, plans: [push, plan(2, ["Squat"]), seven] });
     expect(titles()).toEqual(["Your workout plans"]);
     expect(plansSection().textContent).not.toContain("No plans yet");
-    const [card, one] = plansSection().querySelectorAll(".plan-card");
-    expect(card.querySelector(".kicker").textContent).toBe("3 lifts");
-    expect(one.querySelector(".kicker").textContent).toBe("1 lift");
-    expect(card.querySelector(".plan-card-name").textContent).toBe("Push day");
-    expect([...card.querySelectorAll(".plan-tag")].map((t) => t.textContent)).toEqual(push.exercises);
-    expect(card.querySelector(".plan-card-go").textContent.trim()).toBe("Start");
-    expect(card.querySelector('[aria-label="Add Push day to calendar"]')).not.toBe(null);
+    const cards = [...plansSection().querySelectorAll(".pick-card")];
+    expect(cards.map((c) => c.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON"]);
+    expect(cards.map((c) => c.querySelector(".pick-card-name").textContent)).toEqual(["Push day", "Plan 2", "Upper"]);
+    expect(cards.map((c) => c.querySelector(".pick-card-count").textContent)).toEqual(["3 lifts", "1 lift", "7 lifts"]);
+    expect(cards.map((c) => c.querySelector(".pick-card-lifts").textContent)).toEqual([
+      "Bench press, Overhead press, Cable fly",
+      "Squat",
+      "Bench press, Lateral raises +5",
+    ]);
+    expect(cards[0].getAttribute("aria-label")).toBe("Start Push day");
+    expect(plansSection().querySelector('[aria-label="Add Push day to calendar"]')).toBe(null);
+    act(() => cards[2].querySelector(".pick-card-lifts").click());
+    expect(actions.startSession).toHaveBeenCalledWith("p7");
   });
 
   it("Back cancels without starting a session", () => {
@@ -491,7 +556,7 @@ describe("Choose your workout: plans", () => {
 
   it("still shows every plan when someone already has more than 7", () => {
     openPlans({ ...gym, plans: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => plan(n)) });
-    expect(plansSection().querySelectorAll(".plan-card")).toHaveLength(8);
+    expect(plansSection().querySelectorAll(".pick-card")).toHaveLength(8);
   });
 
   it("Add/Edit opens an empty plan; a suggestion fills in the name", () => {
@@ -654,7 +719,7 @@ describe("Plans tab", () => {
 
   it("the header's Add/Edit button opens the Plans tab, and it's remembered", () => {
     const actions = renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] });
-    expect(container.querySelector(".gym-header").textContent).not.toContain("Add/Edit");
+    expect(container.querySelector(".page-header").textContent).not.toContain("Add/Edit");
     const addEdit = container.querySelector(".gym-tabs-row .gym-tabs-add");
     expect(addEdit.querySelector(".label-full").textContent).toBe("+ Add/Edit workout plan");
     expect([...addEdit.querySelectorAll(".label-full > span")].map((s) => s.textContent)).toEqual([
@@ -723,12 +788,17 @@ describe("Plans tab", () => {
     expect(container.querySelector(".gym-tabs-add").disabled).toBe(false);
   });
 
-  it("tapping a plan opens it for editing, never starts a session, and delete asks first", () => {
+  it("each card has Edit and Calendar side by side; Edit opens the plan, never starts a session, and delete asks first", () => {
     localStorage.setItem(TAB_KEY, "plans");
     const actions = renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] });
-    const card = container.querySelector(".plan-card-pick");
-    expect(card.querySelector(".plan-card-go").textContent.trim()).toBe("Edit");
-    act(() => card.click());
+    const card = container.querySelector(".plan-card");
+    expect(card.querySelector(".kicker").textContent).toBe("1 lift");
+    expect([...card.querySelectorAll(".plan-tag")].map((t) => t.textContent)).toEqual(push.exercises);
+    expect([...card.querySelectorAll(".plan-card-buttons button")].map((b) => b.textContent.trim())).toEqual([
+      "Edit",
+      "Calendar",
+    ]);
+    act(() => card.querySelector(".plan-card-edit").click());
     expect(actions.startSession).not.toHaveBeenCalled();
     expect(sheet().getAttribute("aria-label")).toBe("Edit Push day");
     act(() => sheetButton("Delete plan").click());
@@ -763,7 +833,7 @@ describe("Doing a workout", () => {
     const onChoosing = vi.fn();
     // The bottom bar's Start, from the History tab.
     const actions = renderGym(IDLE_SESSION, timerActions(), withPlan, vi.fn(), vi.fn(), { choosing: true, onChoosing });
-    act(() => container.querySelector(".plan-card-pick").click());
+    act(() => container.querySelector(".pick-card").click());
     expect(actions.startSession).toHaveBeenCalledWith("p1");
     expect(onChoosing).toHaveBeenCalledWith(false);
     renderGym(IDLE_SESSION, actions, withPlan, vi.fn(), vi.fn(), { choosing: false, onChoosing });
@@ -777,7 +847,7 @@ describe("Doing a workout", () => {
     expect(exerciseButton("Bench press").textContent).toBe("Bench press · 2 sets");
     expect(exerciseButton("Bench press").getAttribute("aria-pressed")).toBe("true");
     expect(weightInput().value).toBe("160");
-    expect(container.querySelector(".lift-field")).toBe(null);
+    expect(container.querySelector(".gym-log .lift-field")).toBe(null);
     act(() => exerciseButton("Overhead press").click());
     expect(weightInput().value).toBe("");
     act(() => exerciseButton("Bench press").click());
@@ -792,13 +862,13 @@ describe("Doing a workout", () => {
     });
     expect(actions.afterSet).toHaveBeenCalled();
     act(() => exerciseButton("Other exercise").click());
-    expect(container.querySelector(".lift-field")).not.toBe(null);
+    expect(container.querySelector(".gym-log .lift-field")).not.toBe(null);
   });
 
   it("a session whose plan was deleted carries on as No plan", () => {
     renderGym(startSession(IDLE_SESSION, 0, "gone"), timerActions(), withPlan);
     expect(container.querySelector(".plan-exercise")).toBe(null);
-    expect(container.querySelector(".lift-field")).not.toBe(null);
+    expect(container.querySelector(".gym-log .lift-field")).not.toBe(null);
   });
 });
 
@@ -828,7 +898,7 @@ describe("Workout history", () => {
     expect(cards().map((c) => c.querySelector(".workout-card-name").textContent)).toEqual(["Workout", "Push day"]);
     expect(cards()[1].textContent).toContain("1 exercise · 2 sets · 1,400 lbs");
     act(() => cards()[1].click());
-    expect(headings()).toEqual(["Strength goals", "Push day"]);
+    expect(headings()).toEqual(["Push day"]);
     expect(container.querySelector("h3").textContent).toBe("Bench press");
     expect([...container.querySelectorAll(".set-row .set-lift")].map((s) => s.textContent)).toEqual([
       "135 × 5",
@@ -837,7 +907,7 @@ describe("Workout history", () => {
     act(() => root.unmount());
     root = createRoot(container);
     renderGym(IDLE_SESSION, timerActions(), g);
-    expect(headings()).toEqual(["Strength goals", "Push day"]);
+    expect(headings()).toEqual(["Push day"]);
     act(() => [...container.querySelectorAll("button")].find((b) => b.textContent.includes("Back")).click());
     expect(cards()).toHaveLength(2);
   });
@@ -845,9 +915,10 @@ describe("Workout history", () => {
 
 describe("Add to calendar", () => {
   const push = { id: "p1", name: "Push day", exercises: [] };
+  // From the Plans tab (the start picker has no Calendar).
   function openSheet(onToast, onAddEvent) {
+    localStorage.setItem(TAB_KEY, "plans");
     renderGym(IDLE_SESSION, timerActions(), { ...gym, plans: [push] }, onToast, onAddEvent);
-    act(() => button("Start gym session").click());
     act(() => container.querySelector('[aria-label="Add Push day to calendar"]').click());
     return document.querySelector(".calendar-sheet");
   }

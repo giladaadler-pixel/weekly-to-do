@@ -3,6 +3,7 @@ import { formatShort } from "../lib/dates.js";
 import { openGoals, accomplishments } from "../lib/goals.js";
 import { notesFor, countFor } from "../lib/notes.js";
 import PriorityDot from "./PriorityDot.jsx";
+import PageHeader from "./PageHeader.jsx";
 
 // The selection value for general notes (goal ids are UUIDs, so it can't clash).
 export const GENERAL = "general";
@@ -32,7 +33,7 @@ function NoteBox({ onAdd }) {
         aria-label="Write a note"
         rows={2}
       />
-      <button className="primary blue" onClick={save} disabled={!text.trim()}>
+      <button className="accent-button note-save" onClick={save} disabled={!text.trim()}>
         Save
       </button>
     </div>
@@ -74,7 +75,7 @@ function Note({ note, actions }) {
           />
           <div className="note-buttons">
             <button onClick={() => setEditing(false)}>Cancel</button>
-            <button className="primary blue" onClick={save}>
+            <button className="accent-button note-save" onClick={save}>
               Save
             </button>
           </div>
@@ -136,22 +137,17 @@ function Progress({ goal }) {
   );
 }
 
-function Panel({ goal, notes, onAdd, actions, onBack, noGoals }) {
+function Panel({ goal, notes, onAdd, actions, noGoals }) {
   const list = notesFor(notes, goal ? goal.id : null);
   return (
     <section className="notes-panel">
-      {onBack && (
-        <button className="notes-back" onClick={onBack}>
-          ← Notes
-        </button>
-      )}
       <header className="notes-panel-header">
-        <h1 className="notes-panel-title">{goal ? goal.title : "General notes"}</h1>
+        <h2 className="notes-panel-title">{goal ? goal.title : "General notes"}</h2>
         {goal?.dueDate && <span className="notes-due">Due {formatShort(goal.dueDate)}</span>}
       </header>
       {goal && <Progress goal={goal} />}
       {noGoals && (
-        <p className="notes-invite">No goals yet. Create one on the Week or Today page to keep notes on it.</p>
+        <p className="notes-invite">No goals yet. Create one on the Week page to keep notes on it.</p>
       )}
       <NoteBox onAdd={onAdd} />
       {list.length === 0 ? (
@@ -178,8 +174,9 @@ function Item({ label, dot, count, current, onClick }) {
 }
 
 // Dated notes per goal, plus general notes.
-// selected: a goal id, GENERAL, or null for the default (the first active goal on a laptop,
-// the list on a phone). On a phone the list and the chosen panel take turns full screen.
+// selected: a goal id, GENERAL, or null for the default (the first active goal).
+// Laptops: the list on the left, the notes on the right. Phones: the list is a row of tabs
+// (scrolling sideways) above the notes.
 // noteActions: add(text, goalId), edit(id, text), remove(id).
 export default function NotesPage({ goals, notes, selected, onSelect, noteActions, isPhone }) {
   const [showFinished, setShowFinished] = useState(false);
@@ -200,7 +197,7 @@ export default function NotesPage({ goals, notes, selected, onSelect, noteAction
           label={g.title}
           dot={<PriorityDot priority={g.priority} />}
           count={countFor(notes, g.id)}
-          current={!isPhone && shown === g.id}
+          current={shown === g.id}
           onClick={() => onSelect(g.id)}
         />
       ))}
@@ -216,7 +213,7 @@ export default function NotesPage({ goals, notes, selected, onSelect, noteAction
                 label={g.title}
                 dot={<span className="notes-done-mark">✓</span>}
                 count={countFor(notes, g.id)}
-                current={!isPhone && shown === g.id}
+                current={shown === g.id}
                 onClick={() => onSelect(g.id)}
               />
             ))}
@@ -224,9 +221,8 @@ export default function NotesPage({ goals, notes, selected, onSelect, noteAction
       )}
       <Item
         label="General notes"
-        dot={<span className="notes-general-mark">📝</span>}
         count={countFor(notes, null)}
-        current={!isPhone && shown === GENERAL}
+        current={shown === GENERAL}
         onClick={() => onSelect(GENERAL)}
       />
     </nav>
@@ -238,19 +234,17 @@ export default function NotesPage({ goals, notes, selected, onSelect, noteAction
       notes={notes}
       onAdd={(text) => noteActions.add(text, shownGoal ? shownGoal.id : null)}
       actions={noteActions}
-      onBack={isPhone && goals.length > 0 ? () => onSelect(null) : null}
       noGoals={goals.length === 0}
     />
   );
 
   return (
     <main className={isPhone ? "notes-page phone" : "notes-page"}>
-      {isPhone ? (choice === null && goals.length > 0 ? list : panel) : (
-        <>
-          {list}
-          {panel}
-        </>
-      )}
+      <PageHeader kicker="Goal notes" title="Notes" />
+      <div className="notes-layout">
+        {list}
+        {panel}
+      </div>
     </main>
   );
 }

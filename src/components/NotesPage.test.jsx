@@ -213,18 +213,27 @@ describe("NotesPage general notes", () => {
 });
 
 describe("NotesPage on a phone", () => {
-  it("shows only the list until an item is picked", () => {
+  const tabs = () => [...container.querySelectorAll(".notes-list .notes-item")].map((b) => b.textContent);
+
+  it("shows the goals as a row of tabs above the first goal's notes", () => {
     render({ isPhone: true });
-    expect(container.querySelector(".notes-panel")).toBeNull();
-    act(() => item("Read 12 books").click());
-    expect(panelTitle()).toBe("Read 12 books");
-    expect(container.querySelector(".notes-list")).toBeNull();
+    expect(container.querySelector(".notes-layout").firstElementChild.className).toBe("notes-list");
+    expect(panelTitle()).toBe("Run a 10k");
+    expect(item("Run a 10k").getAttribute("aria-current")).toBe("true");
+    expect(container.querySelector(".notes-back")).toBeNull();
   });
 
-  it("← Notes goes back to the list", () => {
-    render({ isPhone: true, selected: "g1" });
-    act(() => button("← Notes").click());
+  it("tapping a tab shows that goal's notes, keeping the tabs", () => {
+    render({ isPhone: true });
+    act(() => item("Read 12 books").click());
+    expect(panelTitle()).toBe("Read 12 books");
+    expect(item("Read 12 books").getAttribute("aria-current")).toBe("true");
     expect(container.querySelector(".notes-list")).not.toBeNull();
-    expect(container.querySelector(".notes-panel")).toBeNull();
+  });
+
+  it("has no emoji on its items", () => {
+    render({ isPhone: true });
+    expect(tabs().join(" ")).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(container.querySelector(".notes-general-mark")).toBeNull();
   });
 });

@@ -87,7 +87,7 @@
 
   /* Type */
   --font-sans: "Space Grotesk", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* One family everywhere; numbers that change (timers, dates) get even-width digits. */
 }
 
 /* Page padding. On iPhones it grows to clear the notch, status bar and home bar
@@ -115,9 +115,12 @@ body {
 /* The week page fills exactly one screen: top bar, goals band, then the day grid
    takes what's left. A day with many tasks scrolls inside its own box. */
 #root {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--pad-top) - var(--nav-space) - 1rem);
+  /* The settings gear sits alone in the top-left corner, above every page's header. */
+  padding-top: 3rem;
 }
 
 .week-page {
@@ -366,11 +369,13 @@ body {
   color: var(--low);
 }
 
-.top-bar {
+/* Week page: ‹ range › and the done count, under the title. */
+.week-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1.5rem;
-  margin-bottom: 1rem;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.6rem;
 }
 
 .week-nav {
@@ -380,9 +385,9 @@ body {
 }
 
 .week-range {
-  min-width: 13rem;
+  min-width: 10.5rem;
   text-align: center;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Same border, color and padding as the Week/Goals switch, as a pill. */
@@ -415,7 +420,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   margin: 0 0 0.25rem;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.1em;
@@ -897,23 +902,7 @@ body {
   overflow-y: auto;
 }
 
-.accomplishments-title {
-  margin: 0 0 1rem;
-  font-size: 1.9rem;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: var(--text);
-}
-
-.accomplishments-empty {
-  margin: 3rem 0;
-  text-align: center;
-  opacity: 0.6;
-}
-
 .accomplishments-list {
-  max-width: 48rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1082,13 +1071,6 @@ body {
 .settings-button[aria-expanded="true"] {
   border-color: var(--accent-line);
   color: var(--accent);
-}
-
-/* Every page's top bar leaves room for the gear on its left, and keeps the gear's height
-   even when empty (Accomplishments, Notes), so page titles start below it. */
-.top-bar {
-  min-height: 2.25rem;
-  padding-left: calc(2.25rem + var(--safe-left));
 }
 
 .settings-backdrop {
@@ -1371,19 +1353,12 @@ body {
   font-weight: 700;
 }
 
-.bottom-nav-label .label-short {
-  display: none;
-}
-
-/* Phones: "Accomplishments" won't fit its slot, so it shows the short label. */
-@media (max-width: 700px) {
-  .bottom-nav-label .label-full {
-    display: none;
-  }
-
-  .bottom-nav-label .label-short {
-    display: inline;
-  }
+/* Every slot has a 28px icon box, so all five labels sit on one line. */
+.bottom-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
 }
 
 /* The middle button: a bigger cyan block with + (Start), or an outlined one with ■ (End). */
@@ -1397,7 +1372,9 @@ body {
   justify-content: center;
   box-sizing: border-box;
   width: 3.1rem;
-  height: 2.15rem;
+  height: 2.25rem;
+  /* Bigger than the other icons: it grows upward, so its label still lines up. */
+  margin-top: -0.5rem;
   border: 1.5px solid var(--accent);
   border-radius: 12px;
   background: var(--accent);
@@ -1429,13 +1406,7 @@ body {
   }
 }
 
-/* Phones: tighten the top bar so it fits beside the gear. */
 @media (max-width: 700px) {
-  .top-bar {
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
   .week-range {
     min-width: 0;
   }
@@ -1450,13 +1421,76 @@ body {
   }
 }
 
-/* Notes page: goal list on the left, the chosen goal's notes on the right.
-   On a phone they take turns full screen. Each side scrolls on its own. */
+/* Notes page: the header, then the goal list on the left and the chosen goal's notes on
+   the right, each scrolling on its own. Phones: the list is a row of tabs above the notes. */
 .notes-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.notes-layout {
   display: flex;
   flex: 1;
   gap: 1.25rem;
   min-height: 0;
+}
+
+.notes-page.phone .notes-layout {
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Phone tabs: pills in one row that scrolls sideways; finished goals join the row when shown. */
+.notes-page.phone .notes-list {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  width: auto;
+  margin: 0 calc(-1 * var(--pad-right)) 0 calc(-1 * var(--pad-left));
+  padding: 0.1rem var(--pad-right) 0.3rem var(--pad-left);
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: none;
+}
+
+.notes-page.phone .notes-list::-webkit-scrollbar {
+  display: none;
+}
+
+.notes-page.phone .notes-list .notes-item,
+.notes-page.phone .notes-finished-toggle {
+  flex: none;
+  min-height: 2.4rem;
+  margin: 0;
+  padding: 0 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  white-space: nowrap;
+  opacity: 1;
+}
+
+.notes-page.phone .notes-item[aria-current="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  box-shadow: none;
+  color: var(--accent);
+}
+
+.notes-page.phone .notes-item-title {
+  flex: none;
+  overflow-wrap: normal;
+}
+
+.notes-page.phone .notes-finished {
+  display: contents;
+}
+
+.notes-page.phone .notes-panel {
+  flex: none;
+  overflow: visible;
 }
 
 .notes-list {
@@ -1466,10 +1500,6 @@ body {
   gap: 0.1rem;
   width: 14rem;
   overflow-y: auto;
-}
-
-.notes-page.phone .notes-list {
-  width: 100%;
 }
 
 .notes-item {
@@ -1519,10 +1549,6 @@ body {
   font-size: 0.75rem;
 }
 
-.notes-general-mark {
-  font-size: 0.8rem;
-}
-
 .notes-finished {
   display: flex;
   flex-direction: column;
@@ -1560,18 +1586,12 @@ body {
 .notes-panel {
   flex: 1;
   min-width: 0;
-  max-width: 40rem;
   overflow-y: auto;
 }
 
-.notes-back {
-  margin-bottom: 0.5rem;
-  padding: 0.3rem 0;
-  border: none;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  cursor: pointer;
+.note-save {
+  min-height: 2.6rem;
+  padding: 0 1.4rem;
 }
 
 .notes-panel-header {
@@ -1583,7 +1603,7 @@ body {
 
 .notes-panel-title {
   margin: 0;
-  font-size: 1.9rem;
+  font-size: 1.35rem;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -1796,7 +1816,7 @@ body {
   background-image: radial-gradient(ellipse min(900px, 140vw) 380px at 65% 0, var(--glow), var(--glow-soft) 45%, transparent 75%);
   background-repeat: no-repeat;
 }
-.mono, .stats, .week-range, .day-number, .cal-event-time, .cal-hour-label { font-family: var(--font-mono); }
+.num, .stats, .week-range, .day-number, .cal-event-time, .cal-hour-label, .rest-clock, .rest-preset, .gym-tile-value, .text-input[type="number"] { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
 .accent { color: var(--accent); }
 .small-text { font-size: 0.78rem; }
@@ -1852,6 +1872,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .stepper button { width: 2.5rem; height: 2.6rem; border: 0; background: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
 .stepper output { flex: 1; text-align: center; color: var(--text); }
 .page-header h1, .day-page-title h1 { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+/* Every page's header: small gray label over the big title, left-aligned, same spacing. */
+.page-header { display: flex; flex-direction: column; flex-shrink: 0; gap: 0.2rem; margin: 0 0 1rem; }
+.gym-page > .page-header { margin-bottom: -0.25rem; }
+/* Empty states: left-aligned gray text under the title, the same everywhere. */
+.empty-text, .notes-invite, .notes-empty, .gym-week-empty { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.4; text-align: left; opacity: 1; }
+/* Dropdowns: our own small chevron with room on the right, instead of the browser's arrow. */
+select.text-input { appearance: none; -webkit-appearance: none; padding-right: 2.5rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238d96a5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 14px 14px; cursor: pointer; }
 
 /* Status chip: green (good), yellow (ok), gray (low), cyan (accent). */
 .chip { display: inline-flex; align-items: center; padding: 0.12rem 0.42rem; border-radius: 5px; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 500; line-height: 1.3; letter-spacing: 0; text-transform: none; white-space: nowrap; }
@@ -1895,7 +1922,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .day-tasks { display: flex; flex-direction: column; gap: 0.4rem; }
 
 /* Gym page */
-.gym-header { display: flex; flex-direction: column; gap: 0.15rem; }
 .gym-session-note { margin: -0.75rem 0 0; }
 .gym-page > .panel, .gym-panel > .panel { display: flex; flex-direction: column; gap: 0.9rem; }
 .gym-panel { display: flex; flex-direction: column; gap: 1.25rem; }
@@ -1943,8 +1969,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .stat-mini .stat-value { font-size: 1rem; font-weight: 600; }
 .stat-value { font-size: 1.75rem; font-weight: 600; }
 /* Log a set (big, main focus) beside the rest timer; they stack on phones. */
-.gym-focus { display: flex; flex-wrap: wrap; align-items: stretch; gap: 1.25rem; }
+.gym-focus { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.25rem; }
+@media (max-width: 700px) {
+  .gym-focus { flex-direction: column; align-items: stretch; gap: 1rem; }
+  .gym-workout .gym-focus > * { flex: none; width: 100%; }
+}
 .gym-log { flex: 2 1 22rem; min-width: 0; padding: 1.5rem; gap: 1.1rem; }
+@media (max-width: 700px) { .gym-log .text-input { font-size: 1rem; } }
 .gym-log-title { margin: 0; font-size: 1.35rem; font-weight: 600; }
 .gym-log .text-input { min-height: 3.25rem; font-size: 1.15rem; }
 .gym-log .accent-button { min-height: 3.5rem; font-size: 1.1rem; }
@@ -1987,8 +2018,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) { .rest-timer.is-done { animation: none; box-shadow: 0 0 0 2px var(--accent); } }
 .lift-goal { display: flex; flex-direction: column; gap: 0.4rem; }
 .lift-goal-head { display: flex; align-items: center; gap: 0.6rem; }
-.lift-goal-name { font-weight: 600; }
+.lift-goal-head .small-text { flex-shrink: 0; white-space: nowrap; }
+.lift-goal-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .lift-goal-pct { margin-left: auto; }
+/* Strength goals: a small row that slides open (Reveal) to the goals and the add form. */
+.strength-goals { gap: 1.1rem; padding: 0; }
+.gym-panel .strength-goals, .gym-workout .strength-goals { display: flex; flex-direction: column; gap: 0; }
+.strength-goals-toggle { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 3.25rem; padding: 0 1.1rem; border: 0; border-radius: var(--radius-lg); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.strength-goals-toggle:hover .strength-goals-title { color: var(--accent); }
+.strength-goals-title { margin: 0; font-size: 1rem; font-weight: 500; }
+.strength-goals-count { font-variant-numeric: tabular-nums; }
+.strength-goals-arrow { display: inline-flex; margin-left: auto; color: var(--muted); transition: rotate 0.28s ease-out; }
+.strength-goals.is-open .strength-goals-arrow { rotate: 90deg; }
+.strength-goals .log-reveal { margin-top: 0; }
+.strength-goals-body { display: flex; flex-direction: column; gap: 0.9rem; padding: 0.9rem 1.1rem 1.1rem; border-top: 1px solid var(--border); }
+@media (prefers-reduced-motion: reduce) { .strength-goals-arrow { transition: none; } }
+.goal-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+.goal-form .text-input { width: 100%; min-width: 0; height: 2.75rem; }
+.goal-form-add { padding: 0 1.1rem; white-space: nowrap; }
+/* Phones: Lift on its own row, Target + Due date side by side, then a full-width button. */
+@media (max-width: 700px) {
+  /* The date gets the wider half so mm/dd/yyyy and its icon always fit. */
+  .goal-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+  .goal-form input[type="date"] { padding: 0 0.6rem; }
+  .goal-form .lift-field, .goal-form-add { grid-column: 1 / -1; }
+  /* iPhone date fields keep a wide built-in size unless their own look is turned off. */
+  .goal-form input[type="date"] { -webkit-appearance: none; appearance: none; }
+  .goal-form input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+}
 .inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
 .set-list { margin: 0; padding: 0; list-style: none; }
 .set-row { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; }
@@ -2065,7 +2122,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border: 0;
   background: none;
   color: var(--muted);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   text-align: left;
   cursor: pointer;
@@ -2090,7 +2147,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 8px;
   background: transparent;
   color: var(--accent);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   cursor: pointer;
 }
@@ -2311,11 +2368,22 @@ summary:active {
 @media (max-width: 900px) { .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .plan-grid { grid-template-columns: minmax(0, 1fr); } }
 .plan-card { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 1.1rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card-bg); }
-.plan-card-pick { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; margin: -0.5rem; padding: 0.5rem; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.plan-card-pick .plan-card-name { margin-bottom: 0.25rem; }
-.plan-card:has(.plan-card-pick:hover), .plan-card:has(.plan-card-pick:focus-visible) { border-color: var(--accent-line); }
-.plan-card-go { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: auto; padding-top: 0.25rem; color: var(--accent); font-weight: 600; }
-.plan-card-calendar { justify-content: center; min-height: 38px; font-size: 0.85rem; font-weight: 600; }
+.plan-card-info { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; }
+.plan-card-info .plan-card-name { margin-bottom: 0.25rem; }
+/* Edit and Calendar: two equal small buttons side by side. */
+.plan-card-buttons { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.5rem; }
+.plan-card-buttons .ghost-button { justify-content: center; min-height: 2.4rem; padding: 0 0.75rem; font-size: 0.85rem; font-weight: 600; }
+/* Choose your workout: compact cards in one column on phones, each one big tap target. */
+.pick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+@media (max-width: 700px) { .pick-list { grid-template-columns: minmax(0, 1fr); } }
+.pick-card { display: flex; align-items: center; gap: 0.75rem; width: 100%; box-sizing: border-box; min-height: 4.25rem; padding: 0.75rem 0.75rem 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card-bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pick-card:hover, .pick-card:focus-visible { border-color: var(--accent-line); }
+.pick-card-text { display: flex; flex: 1; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.pick-card-top { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
+.pick-card-name { overflow: hidden; font-size: 1.05rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pick-card-count { flex-shrink: 0; color: var(--accent); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.pick-card-lifts { overflow: hidden; color: var(--muted); font-size: 0.82rem; text-overflow: ellipsis; white-space: nowrap; }
+.pick-card-go { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-text); box-shadow: 0 0 14px var(--accent-glow); }
 .plan-card-name { margin: 0; font-size: 1.35rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .plan-tags { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .plan-tag { padding: 0.12rem 0.42rem; border-radius: 5px; background: var(--chip-low-bg); color: var(--chip-low); font-size: 0.72rem; }
@@ -2417,77 +2485,8 @@ summary:active {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  /* On wide screens it stays a readable column instead of stretching edge to edge. */
   width: 100%;
-  max-width: 760px;
 }
-
-/* Hero: the big number, the week's bars, the pill. */
-.gym-hero {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem 1.1rem 1.1rem;
-}
-.gym-hero-number { display: flex; flex-direction: column; gap: 0.15rem; margin: 0; }
-.gym-hero-value { color: var(--gym-number); font-size: 3.5rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.gym-hero-label { color: var(--gym-label); font-size: 1.6rem; font-weight: 400; line-height: 1.2; }
-
-.gym-bars {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.gym-bar-col { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
-.gym-bar-track {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 100%;
-  height: 120px;
-  border-bottom: 1px dashed var(--gym-line);
-}
-.gym-bar {
-  box-sizing: border-box;
-  display: flex;
-  justify-content: center;
-  width: min(30px, 80%);
-  padding-top: 0.3rem;
-  border-radius: 5px 5px 0 0;
-  background: var(--gym-bar);
-  color: var(--gym-bar-text);
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  transition: height 0.3s ease;
-}
-.gym-bar-col.is-today .gym-bar { background: var(--gym-today); color: var(--gym-today-text); }
-.gym-bar-day { color: var(--gym-label); font-size: 0.72rem; font-weight: 500; }
-.gym-bar-col.is-today .gym-bar-day { color: var(--gym-number); font-weight: 700; }
-
-.gym-hero-action { display: flex; justify-content: center; padding-top: 0.25rem; }
-.gym-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 2.5rem;
-  padding: 0 1.1rem;
-  border: 1px solid var(--gym-line);
-  border-radius: 99px;
-  background: var(--gym-card);
-  color: var(--gym-number);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-.gym-pill:hover { border-color: var(--accent-line); }
-.gym-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.gym-pill.is-on { border-color: var(--accent-line); color: var(--accent); cursor: default; }
-.gym-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
 
 /* The "This week" card. */
 .gym-week-card {
@@ -2507,7 +2506,17 @@ summary:active {
   font-size: 1rem;
   font-weight: 500;
 }
-.gym-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.gym-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+/* Below 340px: two tiles, then the third. */
+@media (max-width: 339px) { .gym-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* A dot per day: filled cyan with the workout's letter, a ring on today, dim outline otherwise. */
+.gym-dots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; max-width: 22rem; margin: 0; padding: 0; list-style: none; }
+.gym-dot-col { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.gym-dot { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border: 1.5px solid var(--border-strong); border-radius: 50%; color: var(--accent-text); font-size: 0.78rem; font-weight: 700; line-height: 1; }
+.gym-dot-col.is-trained .gym-dot { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+.gym-dot-col.is-today .gym-dot { outline: 2px solid var(--text); outline-offset: 2px; }
+.gym-dot-day { color: var(--muted); font-size: 0.68rem; font-weight: 500; }
+.gym-dot-col.is-today .gym-dot-day { color: var(--text); font-weight: 700; }
 .gym-tile {
   position: relative;
   display: flex;
@@ -2515,16 +2524,15 @@ summary:active {
   align-items: flex-start;
   gap: 0.3rem;
   min-width: 0;
-  padding: 0.9rem 0.85rem;
+  padding: 0.75rem 0.7rem;
   border-radius: 14px;
   background: var(--gym-tile);
 }
-.gym-tile-arrow { position: absolute; top: 0.45rem; right: 0.7rem; color: var(--gym-faint); font-size: 1.1rem; line-height: 1; }
 .gym-tile-value {
   max-width: 100%;
   overflow: hidden;
   color: var(--gym-number);
-  font-size: 1.65rem;
+  font-size: 1.4rem;
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -2532,8 +2540,9 @@ summary:active {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.gym-tile-value small { margin-left: 0.2rem; color: var(--gym-number); font-size: 0.85rem; font-weight: 500; letter-spacing: 0; }
-.gym-tile-label { color: var(--gym-label); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+.gym-tile-value small { margin-left: 0.15rem; color: var(--gym-number); font-size: 0.72rem; font-weight: 500; letter-spacing: 0; }
+.gym-tile-label { color: var(--gym-label); font-size: 0.62rem; font-weight: 500; letter-spacing: 0.06em; line-height: 1.2; text-transform: uppercase; }
+.gym-tile .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
 
 .gym-plan-rows { display: flex; flex-direction: column; margin: 0.25rem 0 0; padding: 0; list-style: none; }
@@ -2582,7 +2591,7 @@ summary:active {
 .gym-workout .gym-log .form-field > span,
 .gym-workout .gym-log .form-field > label,
 .gym-workout .rest-length > .muted { color: var(--gym-label); }
-.gym-workout .gym-log .text-input { border-color: var(--gym-line); border-radius: 14px; background: var(--gym-tile); }
+.gym-workout .gym-log .text-input { border-color: var(--gym-line); border-radius: 14px; background-color: var(--gym-tile); }
 .gym-workout .gym-log .accent-button,
 .gym-workout .rest-actions .accent-button { border-radius: 14px; }
 .gym-workout .plan-exercise { border-radius: 14px; }
@@ -2597,18 +2606,12 @@ summary:active {
 .gym-workout .rest-preset.selected { border-color: var(--accent-line); }
 
 @media (max-width: 380px) {
-  .gym-hero { padding: 1rem 0.75rem; }
-  .gym-hero-value { font-size: 3rem; }
-  .gym-hero-label { font-size: 1.35rem; }
   .gym-week-card { padding: 0.85rem; }
-  .gym-tiles { gap: 0.5rem; }
-  .gym-tile { padding: 0.8rem 0.7rem; }
-  .gym-tile-value { font-size: 1.4rem; }
-  .gym-tile-label { font-size: 0.62rem; letter-spacing: 0.06em; }
-}
-@media (min-width: 900px) {
-  .gym-bar-track { height: 150px; }
+  .gym-tiles { gap: 0.4rem; }
+  .gym-tile { padding: 0.65rem 0.55rem; }
+  .gym-tile-value { font-size: 1.2rem; }
+  .gym-tile-label { font-size: 0.58rem; letter-spacing: 0.04em; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gym-bar, .meter span, .progress span { transition: none; }
+  .meter span, .progress span { transition: none; }
 }

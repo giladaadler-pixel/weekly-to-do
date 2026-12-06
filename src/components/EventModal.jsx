@@ -25,7 +25,7 @@ export default function EventModal({ event, start: initialStart = 540, onSave, o
       <div className="modal-backdrop" onClick={onCancel}>
         <div className="modal event-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={event.title}>
           <h2>{event.title}</h2>
-          <p className="mono muted">
+          <p className="num muted">
             {formatTime12(event.start)} – {formatTime12(event.start + event.length)} · {formatLength(event.length)}
           </p>
           {event.repeat === "weekly" && <p className="muted small-text">Every week. Deleting it deletes every week.</p>}
@@ -71,7 +71,7 @@ export default function EventModal({ event, start: initialStart = 540, onSave, o
               <button type="button" onClick={() => setStart((s) => Math.max(0, s - 15))} aria-label="Earlier">
                 −
               </button>
-              <output className="mono">{formatTime12(start)}</output>
+              <output className="num">{formatTime12(start)}</output>
               <button type="button" onClick={() => setStart((s) => Math.min(DAY_MINUTES - 15, s + 15))} aria-label="Later">
                 +
               </button>
@@ -83,14 +83,14 @@ export default function EventModal({ event, start: initialStart = 540, onSave, o
               <button type="button" onClick={() => setLength((l) => Math.max(15, l - 15))} aria-label="Shorter">
                 −
               </button>
-              <output className="mono">{formatLength(length)}</output>
+              <output className="num">{formatLength(length)}</output>
               <button type="button" onClick={() => setLength((l) => Math.min(720, l + 15))} aria-label="Longer">
                 +
               </button>
             </div>
           </div>
         </div>
-        <span className="mono muted small-text">
+        <span className="num muted small-text">
           {formatTime12(start)} → {formatTime12(Math.min(start + length, DAY_MINUTES))}
         </span>
         <ReminderSelect value={reminder} onChange={setReminder} />
