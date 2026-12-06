@@ -169,10 +169,6 @@ export default function App() {
     });
   }
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = state.theme;
-  }, [state.theme]);
-
   // Tells the CSS how much room to leave on the left for the sidebar.
   useEffect(() => {
     document.documentElement.dataset.sidebar = isPhone ? "phone" : pinned ? "pinned" : "tucked";
@@ -360,8 +356,6 @@ export default function App() {
         onToday={() => setViewWeek(weekStart(todayIso))}
         isCurrentWeek={viewWeek === weekStart(todayIso)}
         stats={weekStats(state, viewWeek)}
-        theme={state.theme}
-        onToggleTheme={() => setState((s) => ({ ...s, theme: s.theme === "dark" ? "light" : "dark" }))}
       />
       {page === "day" ? (
         <DayPage

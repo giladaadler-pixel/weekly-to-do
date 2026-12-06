@@ -11,7 +11,7 @@ const TREND_CHIP = { up: ["Up", "good"], steady: ["Steady", "ok"], down: ["Down"
 const MIN_BAR = 22;
 
 function Chip({ tone, children }) {
-  return <span className={`gym-chip gym-chip--${tone}`}>{children}</span>;
+  return <span className={`chip chip--${tone}`}>{children}</span>;
 }
 
 function Tile({ value, unit, label, chip }) {
@@ -132,7 +132,7 @@ export default function GymWeek({ gym, todayIso, gymActions, restLength, active,
                     <span className="gym-plan-row-arrow" aria-hidden="true">
                       ›
                     </span>
-                    <span className="gym-plan-row-bar" aria-hidden="true">
+                    <span className="gym-plan-row-bar meter" aria-hidden="true">
                       <span style={{ width: done ? "100%" : "0%" }} />
                     </span>
                   </button>

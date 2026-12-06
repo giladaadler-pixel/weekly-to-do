@@ -215,7 +215,7 @@ describe("Workout tab: this week", () => {
     [...container.querySelectorAll(".gym-tile")].map((t) => [
       t.querySelector(".gym-tile-value").textContent,
       t.querySelector(".gym-tile-label").textContent,
-      t.querySelector(".gym-chip")?.textContent ?? null,
+      t.querySelector(".chip")?.textContent ?? null,
     ]);
 
   it("shows sessions this week and a bar per day, today's highlighted", () => {
@@ -264,7 +264,7 @@ describe("Workout tab: this week", () => {
   it("lists each plan as done or not yet this week; tapping one opens it", () => {
     renderGym(IDLE_SESSION, timerActions(), data);
     const rows = [...container.querySelectorAll(".gym-plan-row")];
-    expect(rows.map((r) => [r.querySelector(".gym-plan-row-name").textContent, r.querySelector(".gym-chip").textContent])).toEqual([
+    expect(rows.map((r) => [r.querySelector(".gym-plan-row-name").textContent, r.querySelector(".chip").textContent])).toEqual([
       ["Push day", "Done"],
       ["Leg day", "Not yet"],
     ]);
@@ -303,7 +303,7 @@ describe("Log set appears once weight and reps are filled", () => {
 
   beforeEach(() => gymActions.addLog.mockClear());
 
-  it("hides Log set until both are above 0, and Enter does nothing until then", () => {
+  it("hides Log set until both have a number (0 counts), and Enter does nothing until then", () => {
     renderGym();
     act(() => {
       liftSelect().value = "Squat";
@@ -317,8 +317,6 @@ describe("Log set appears once weight and reps are filled", () => {
     expect(button.className).not.toContain("is-open");
     submit();
     expect(gymActions.addLog).not.toHaveBeenCalled();
-    typeInto(numberInputs()[1], "0");
-    expect(button.className).not.toContain("is-open");
     typeInto(numberInputs()[1], "5");
     expect(button.className).toContain("is-open");
     expect(button.hasAttribute("inert")).toBe(false);
@@ -328,6 +326,25 @@ describe("Log set appears once weight and reps are filled", () => {
     submit();
     expect(gymActions.addLog).toHaveBeenCalledWith({ lift: "Squat", weight: "185", reps: "5" });
     expect(button.className).not.toContain("is-open");
+  });
+
+  it("shows Log set for 0 weight or 0 reps, and logs them", () => {
+    renderGym();
+    act(() => {
+      liftSelect().value = "Pull-up";
+      liftSelect().dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const button = reveals()[1];
+    typeInto(numberInputs()[0], "0");
+    typeInto(numberInputs()[1], "8");
+    expect(button.className).toContain("is-open");
+    submit();
+    expect(gymActions.addLog).toHaveBeenCalledWith({ lift: "Pull-up", weight: "0", reps: "8" });
+    typeInto(numberInputs()[0], "100");
+    typeInto(numberInputs()[1], "0");
+    expect(button.className).toContain("is-open");
+    submit();
+    expect(gymActions.addLog).toHaveBeenLastCalledWith({ lift: "Pull-up", weight: "100", reps: "0" });
   });
 
   it("with a plan the weight stays after logging, so Log set waits only for reps", () => {

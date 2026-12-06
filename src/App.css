@@ -1,85 +1,93 @@
+/* ===================== Design tokens =====================
+   One dark theme for the whole app (there is no light mode). Near-black background with
+   a soft teal glow at the top of each page, rounded dark cards with 1px borders, white
+   numbers and headings, soft gray labels, and green/yellow/gray status chips. Cyan is
+   the accent for primary buttons. Components use these variables, never raw colors. */
 :root {
-  color-scheme: light;
-  /* Weekly/OS palette — light. Same accent family as dark so the app reads as one system. */
-  --bg: #f3f6fb;
-  --text: #0b1220;
-  --muted: #4a5870;
-  --border: #d5deea;
-  --day-bg: #ffffff;
-  --today-bg: #ecfbfc;
-  --today-border: #0b8f99;
-  --high: #d0344f;
-  --medium: #b46b00;
-  --low: #13804f;
-  --card-bg: #ffffff;
-  --green: #087e87;
-  --green-text: #ffffff;
-  --blue: #5b45d6;
-  --blue-text: #ffffff;
-  --backdrop: rgba(11, 18, 32, 0.45);
-  --gold: #a35f00;
-  --gold-soft: rgba(255, 181, 71, 0.14);
-  --accent: #087e87;
-  --accent-text: #ffffff;
-  --accent-soft: rgba(8, 126, 135, 0.09);
-  --accent-line: rgba(8, 126, 135, 0.45);
-  --accent-glow: rgba(8, 126, 135, 0.18);
-  --violet: #5b45d6;
-  --violet-soft: rgba(91, 69, 214, 0.1);
-  --violet-line: rgba(91, 69, 214, 0.35);
-  --grid-line: rgba(8, 126, 135, 0.05);
-  --field-bg: #f7f9fc;
-  /* Past days in the week: greyed but still AA on --day-bg (5.7:1 and 4.6:1). */
-  --past-text: #5c6779;
-  --past-muted: #6b7687;
-  --past-text-hover: #3a4558;
-  --past-icon-opacity: 0.55;
-  --past-icon-opacity-hover: 0.85;
-  /* Upcoming days: a very faint teal tint so they read as "still ahead". */
-  --upcoming-border: rgba(8, 126, 135, 0.22);
-  --upcoming-tint: rgba(8, 126, 135, 0.03);
-}
-
-[data-theme="dark"] {
   color-scheme: dark;
-  /* Weekly/OS palette — dark: deep navy, electric cyan, violet for schedule blocks,
-     amber for anything late. */
-  --bg: #070a12;
-  --text: #e6edf7;
-  --muted: #93a1b8;
-  --border: #1c2536;
-  --day-bg: #0c111c;
-  --today-bg: #0d1424;
+
+  /* Surfaces */
+  --bg: #050608;
+  --card-bg: #0d0f13;
+  --day-bg: #0d0f13;
+  --tile-bg: #171a20;
+  --field-bg: #14171c;
+  --today-bg: #0f1418;
+  --backdrop: rgba(0, 0, 0, 0.72);
+  --glow: rgba(45, 150, 160, 0.4);
+  --glow-soft: rgba(45, 150, 160, 0.12);
+
+  /* Lines */
+  --border: #23272f;
+  --border-strong: #343a45;
   --today-border: rgba(62, 230, 240, 0.45);
-  --high: #ff6b81;
-  --medium: #ffb547;
-  --low: #7cffb2;
-  --card-bg: #0c111c;
-  --green: #3ee6f0;
-  --green-text: #041016;
-  --blue: #a08bff;
-  --blue-text: #0b0820;
-  --backdrop: rgba(2, 4, 10, 0.7);
-  --gold: #ffb547;
-  --gold-soft: rgba(255, 181, 71, 0.12);
+
+  /* Text */
+  --text: #f4f6f9;
+  --muted: #8d96a5;
+  --faint: #4f5663;
+
+  /* Accent: cyan, for primary buttons, focus and live state */
   --accent: #3ee6f0;
   --accent-text: #041016;
   --accent-soft: rgba(62, 230, 240, 0.08);
   --accent-line: rgba(62, 230, 240, 0.45);
-  --accent-glow: rgba(62, 230, 240, 0.28);
+  --accent-glow: rgba(62, 230, 240, 0.26);
+  --green: var(--accent);
+  --green-text: var(--accent-text);
+  --blue: var(--accent);
+  --blue-text: var(--accent-text);
+
+  /* Status chips: tinted background, soft text */
+  --chip-good: #6fd39a;
+  --chip-good-bg: rgba(111, 211, 154, 0.12);
+  --chip-ok: #e6d27c;
+  --chip-ok-bg: rgba(230, 210, 124, 0.13);
+  --chip-low: #9aa3b1;
+  --chip-low-bg: rgba(154, 163, 177, 0.12);
+  --chip-accent: var(--accent);
+  --chip-accent-bg: var(--accent-soft);
+
+  /* Priorities, late items and calendar blocks */
+  --high: #ff6b81;
+  --medium: #ffb547;
+  --low: #7cffb2;
+  --gold: #ffb547;
+  --gold-soft: rgba(255, 181, 71, 0.1);
   --violet: #c9beff;
   --violet-soft: rgba(160, 139, 255, 0.13);
   --violet-line: rgba(160, 139, 255, 0.4);
-  --grid-line: rgba(62, 230, 240, 0.035);
-  --field-bg: #070a12;
-  /* Past days: 5.3:1 and 4.8:1 on --day-bg. */
-  --past-text: #7d899c;
-  --past-muted: #758196;
-  --past-text-hover: #b4c0d2;
+  --grid-line: rgba(255, 255, 255, 0.04);
+
+  /* Progress bars: white fill on a dark track */
+  --progress-fill: var(--text);
+  --progress-track: var(--tile-bg);
+
+  /* Past days: still AA on --day-bg. Upcoming days: a faint teal tint. */
+  --past-text: #7d8592;
+  --past-muted: #6b7380;
+  --past-text-hover: #b8c0cc;
   --past-icon-opacity: 0.55;
   --past-icon-opacity-hover: 0.85;
-  --upcoming-border: rgba(62, 230, 240, 0.16);
+  --upcoming-border: rgba(62, 230, 240, 0.14);
   --upcoming-tint: rgba(62, 230, 240, 0.025);
+
+  /* Shape */
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+
+  /* Type */
+  --font-sans: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 /* Page padding. On iPhones it grows to clear the notch, status bar and home bar
@@ -99,7 +107,7 @@ body {
   box-sizing: border-box;
   margin: 0;
   padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg);
   color: var(--text);
 }
@@ -374,13 +382,13 @@ body {
 .week-range {
   min-width: 13rem;
   text-align: center;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* Same border, color and padding as the Week/Goals switch, as a pill. */
 .today-button {
   padding: 0.35rem 0.9rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: none;
   color: var(--text);
@@ -398,7 +406,7 @@ body {
   margin: 0.5rem 0;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--medium) 30%, transparent);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--gold-soft);
 }
 
@@ -407,7 +415,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   margin: 0 0 0.25rem;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.1em;
@@ -434,17 +442,19 @@ body {
 
 .overdue-tag {
   flex-shrink: 0;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.72rem;
-  color: var(--medium);
+  padding: 0.12rem 0.42rem;
+  border-radius: 5px;
+  background: var(--chip-ok-bg);
+  color: var(--chip-ok);
+  font-size: 0.7rem;
 }
 
 .overdue-skip {
   flex-shrink: 0;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--medium) 50%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--gold);
   font: inherit;
@@ -503,7 +513,15 @@ body {
 
 .modal-buttons .delete-button {
   margin-right: auto;
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--high);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 .goals-band {
@@ -546,7 +564,7 @@ body {
 
 .goal-chip.expanded {
   width: 18rem;
-  border-color: var(--text);
+  border-color: var(--border-strong);
 }
 
 .goal-chip-header {
@@ -623,7 +641,7 @@ body {
 
 .goal-confirm .danger {
   border: 1px solid var(--high);
-  border-radius: 6px;
+  border-radius: var(--radius-pill);
   background: var(--high);
   color: var(--bg);
 }
@@ -691,9 +709,12 @@ body {
   align-items: center;
   justify-content: center;
   background: var(--backdrop);
+  backdrop-filter: blur(4px);
 }
 
 .modal {
+  /* Width includes the padding, so a 92vw popup never runs off a phone screen. */
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -701,13 +722,116 @@ body {
   max-height: 90vh;
   overflow-y: auto;
   padding: 1.25rem;
-  border-radius: 10px;
-  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card-bg);
   color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 
 .modal h2 {
   margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.field {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Fields without .text-input (task, goal and reminder popups) look the same as those with it. */
+.modal input:not([type="checkbox"]):not([type="radio"]):not(.text-input),
+.modal select:not(.text-input),
+.modal textarea:not(.text-input) {
+  box-sizing: border-box;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--field-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.modal textarea:not(.text-input) {
+  min-height: 4.5rem;
+}
+
+.modal input:not([type="checkbox"]):not([type="radio"]):focus,
+.modal select:focus,
+.modal textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Plain buttons in a popup's button row (Cancel, Close): outlined pills. */
+.modal-buttons button:not(.primary):not(.accent-button):not(.delete-button):not(.ghost-button) {
+  min-height: 2.5rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.modal-buttons button:not(.primary):not(.accent-button):not(.delete-button):not(.ghost-button):hover {
+  border-color: var(--accent-line);
+}
+
+/* Other plain buttons (+ Add item, Cancel in note and goal confirmations): small outlined pills. */
+.items-editor > button,
+.goal-confirm-buttons button:not(.danger),
+.note-buttons button:not(.primary):not(.danger),
+.note-confirm button:not(.danger) {
+  min-height: 2.2rem;
+  padding: 0 0.95rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.items-editor > button {
+  align-self: flex-start;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.items-editor > button:hover,
+.goal-confirm-buttons button:not(.danger):hover,
+.note-buttons button:not(.primary):not(.danger):hover,
+.note-confirm button:not(.danger):hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.goal-confirm .danger,
+.note-confirm .danger {
+  min-height: 2.2rem;
+  padding: 0 0.95rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.icon-button {
+  color: var(--muted);
+}
+
+.modal-buttons .accent-button {
+  padding: 0 1.2rem;
 }
 
 .field {
@@ -744,11 +868,16 @@ body {
 }
 
 .primary {
+  min-height: 2.5rem;
+  padding: 0 1.2rem;
   border: none;
-  border-radius: 6px;
-  padding: 0.4rem 0.8rem;
-  background: var(--green);
-  color: var(--green-text);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 0 16px var(--accent-glow);
 }
 
 .primary.blue {
@@ -757,7 +886,9 @@ body {
 }
 
 .primary:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: default;
 }
 
 .accomplishments-page {
@@ -767,9 +898,12 @@ body {
 }
 
 .accomplishments-title {
-  margin: 0 0 0.75rem;
-  font-size: 1.5rem;
-  color: var(--gold);
+  margin: 0 0 1rem;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
 .accomplishments-empty {
@@ -784,7 +918,7 @@ body {
   padding: 0;
   list-style: none;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--card-bg);
   overflow: hidden;
 }
@@ -796,7 +930,7 @@ body {
   grid-template-areas: "icon main meta";
   align-items: center;
   gap: 0.75rem;
-  padding: 0.6rem 0.9rem;
+  padding: 0.8rem 1rem;
   transition: background 0.15s;
 }
 
@@ -805,13 +939,13 @@ body {
 }
 
 .accomplishment:hover {
-  background: var(--gold-soft);
+  background: var(--tile-bg);
 }
 
 .accomplishment-icon {
   grid-area: icon;
   align-self: start;
-  color: var(--gold);
+  color: var(--chip-good);
   font-weight: 700;
 }
 
@@ -844,7 +978,10 @@ body {
 }
 
 .accomplishment-date {
-  opacity: 0.65;
+  padding: 0.12rem 0.42rem;
+  border-radius: 5px;
+  background: var(--chip-low-bg);
+  color: var(--chip-low);
 }
 
 .mark-not-done {
@@ -859,7 +996,7 @@ body {
 
 .mark-not-done:hover,
 .mark-not-done:focus-visible {
-  color: var(--gold);
+  color: var(--accent);
   opacity: 1;
   text-decoration: underline;
 }
@@ -919,22 +1056,17 @@ body {
   font-size: 0.95rem;
 }
 
-/* Same height, so ☰ (in the sidebar) and ☀️ line up with the top bar's row. */
-.theme-button,
+/* Same height as the top bar's row, so ☰ (in the sidebar) lines up with it. */
 .menu-button {
   box-sizing: border-box;
   height: 2rem;
   min-width: 2rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   background: none;
   color: var(--text);
   font-size: 1.1rem;
   cursor: pointer;
-}
-
-.theme-button {
-  margin-left: auto;
 }
 
 /* Sidebar on the left. Tucked shows only the icon strip; peek slides the full
@@ -956,8 +1088,10 @@ body {
   margin-left: calc(var(--sidebar-full) + 1rem - var(--pad-left));
 }
 
-/* Phones have no strip: only the top bar makes room for ☰ at its left. */
+/* Phones have no strip: only the top bar makes room for ☰ at its left. It keeps ☰'s
+   height even when empty (Accomplishments, Notes), so page titles start below ☰. */
 [data-sidebar="phone"] .top-bar {
+  min-height: 2rem;
   padding-left: calc(var(--sidebar-strip) - var(--pad-left));
 }
 
@@ -997,7 +1131,7 @@ body {
 }
 
 .sidebar.peek .sidebar-panel {
-  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.15);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
 }
 
 .sidebar.tucked .sidebar-label {
@@ -1017,7 +1151,7 @@ body {
   min-height: 42px;
   padding: 0.45rem 0.5rem;
   border: none;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
   font: inherit;
@@ -1039,7 +1173,7 @@ body {
 }
 
 .sidebar-page:hover {
-  background: var(--accent-soft);
+  background: var(--tile-bg);
   color: var(--text);
 }
 
@@ -1065,12 +1199,11 @@ body {
 }
 
 .sidebar-time {
-  padding: 0.1rem 0.45rem;
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  padding: 0.12rem 0.42rem;
+  border-radius: 5px;
+  background: var(--chip-low-bg);
   font-size: 0.7rem;
-  color: var(--muted);
+  color: var(--chip-low);
 }
 
 .switch {
@@ -1110,7 +1243,7 @@ body {
 .sidebar.phone .sidebar-panel {
   width: calc(min(16rem, 85vw) + var(--safe-left));
   translate: -100% 0;
-  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.2);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
 }
 
 .sidebar.phone.open .sidebar-panel {
@@ -1183,9 +1316,10 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.45rem 0.6rem;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.7rem;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text);
   font: inherit;
@@ -1195,12 +1329,12 @@ body {
 }
 
 .notes-item:hover {
-  background: var(--day-bg);
+  background: var(--tile-bg);
 }
 
 .notes-item[aria-current="true"] {
-  background: var(--day-bg);
-  box-shadow: inset 3px 0 0 var(--blue);
+  background: var(--tile-bg);
+  box-shadow: inset 3px 0 0 var(--accent);
   font-weight: 600;
 }
 
@@ -1275,7 +1409,7 @@ body {
   padding: 0.3rem 0;
   border: none;
   background: none;
-  color: var(--blue);
+  color: var(--accent);
   font: inherit;
   cursor: pointer;
 }
@@ -1289,7 +1423,10 @@ body {
 
 .notes-panel-title {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
@@ -1309,16 +1446,17 @@ body {
 .notes-progress-bar {
   flex: 1;
   max-width: 14rem;
-  height: 0.4rem;
-  border-radius: 999px;
-  background: var(--border);
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--progress-track);
   overflow: hidden;
 }
 
 .notes-progress-bar span {
   display: block;
   height: 100%;
-  background: var(--green);
+  border-radius: inherit;
+  background: var(--progress-fill);
 }
 
 .notes-invite,
@@ -1339,10 +1477,10 @@ body {
 .note-edit textarea {
   box-sizing: border-box;
   width: 100%;
-  padding: 0.5rem 0.6rem;
+  padding: 0.6rem 0.8rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card-bg);
+  border-radius: var(--radius-md);
+  background: var(--field-bg);
   color: var(--text);
   font: inherit;
   font-size: 0.9rem;
@@ -1424,7 +1562,7 @@ body {
 
 .note-confirm .danger {
   border: 1px solid var(--high);
-  border-radius: 6px;
+  border-radius: var(--radius-pill);
   background: var(--high);
   color: var(--bg);
 }
@@ -1433,9 +1571,9 @@ body {
 .goal-chip-notes,
 .goal-notes-link {
   flex-shrink: 0;
-  padding: 0.05rem 0.35rem;
+  padding: 0.05rem 0.4rem;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--text);
   font: inherit;
@@ -1445,8 +1583,8 @@ body {
 
 .goal-chip-notes:hover,
 .goal-notes-link:hover {
-  border-color: var(--border);
-  background: var(--day-bg);
+  border-color: var(--border-strong);
+  background: var(--tile-bg);
 }
 
 .goal-chip-notes + .goal-check {
@@ -1506,64 +1644,78 @@ body {
 
 /* ===================== Weekly/OS layer: futuristic look + Day and Gym pages ===================== */
 body {
-  font-family: "Space Grotesk", system-ui, sans-serif;
   background-color: var(--bg);
-  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 40px 40px;
+  background-image: radial-gradient(ellipse min(900px, 140vw) 380px at 65% 0, var(--glow), var(--glow-soft) 45%, transparent 75%);
+  background-repeat: no-repeat;
 }
-.mono, .stats, .week-range, .day-number, .cal-event-time, .cal-hour-label { font-family: "JetBrains Mono", ui-monospace, monospace; }
+.mono, .stats, .week-range, .day-number, .cal-event-time, .cal-hour-label { font-family: var(--font-mono); }
 .muted { color: var(--muted); }
 .accent { color: var(--accent); }
 .small-text { font-size: 0.78rem; }
-.kicker { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.kicker { margin: 0; font-family: var(--font-sans); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .kicker.accent { color: var(--accent); }
 input[type="checkbox"] { accent-color: var(--accent); }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Week */
-.day { border-radius: 14px; padding: 0.75rem; transition: border-color 0.15s, box-shadow 0.15s; }
-.day.today { box-shadow: 0 0 0 1px var(--today-border), 0 0 32px var(--accent-glow); }
-.day-open { display: flex; align-items: center; gap: 0.45rem; max-width: 100%; padding: 0.3rem 0.45rem; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.day { border-radius: var(--radius-lg); padding: 0.8rem; transition: border-color 0.15s, box-shadow 0.15s; }
+.day.today { box-shadow: 0 0 0 1px var(--today-border), 0 0 28px var(--accent-soft); }
+.day-open { display: flex; align-items: center; gap: 0.45rem; max-width: 100%; padding: 0.3rem 0.45rem; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .day-open:hover { background: var(--accent-soft); }
 .day-open-arrow { color: var(--muted); font-size: 1.1rem; line-height: 1; }
 .day-open:hover .day-open-arrow { color: var(--accent); }
-.today-tag { padding: 0.1rem 0.45rem; border-radius: 99px; background: var(--accent); color: var(--accent-text); font-family: "JetBrains Mono", monospace; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; box-shadow: 0 0 12px var(--accent-glow); }
-.create-button { border-radius: 10px; }
-.create-task { width: auto; border: 1px solid var(--border); background: transparent; color: var(--muted); font-weight: 500; }
+.today-tag { padding: 0.12rem 0.42rem; border-radius: 5px; background: var(--chip-accent-bg); color: var(--chip-accent); font-size: 0.68rem; font-weight: 600; }
+.create-button { border-radius: var(--radius-pill); }
+.create-task { width: auto; border: 1px solid var(--border-strong); background: transparent; color: var(--muted); font-weight: 500; }
 .create-task:hover { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
 .create-goal { width: auto; box-shadow: 0 0 18px var(--accent-glow); }
-.goal-chip { border-radius: 12px; }
+.goal-chip { border-radius: var(--radius-md); }
 
 /* Top bar */
-.week-nav button, .theme-button, .menu-button { border-radius: 10px; background: var(--card-bg); }
-.theme-button { display: inline-flex; align-items: center; justify-content: center; }
+.week-nav button, .menu-button { border-radius: var(--radius-sm); background: var(--card-bg); color: var(--text); }
+.week-nav button { min-width: 2rem; height: 2rem; border: 1px solid var(--border-strong); font-size: 1.1rem; cursor: pointer; }
 .stats { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; }
-.stats-meter { display: inline-block; width: 8rem; height: 6px; border-radius: 99px; background: var(--border); overflow: hidden; }
-.stats-meter span { display: block; height: 100%; border-radius: 99px; background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+.stats-meter { display: inline-block; width: 8rem; height: 4px; border-radius: var(--radius-pill); background: var(--progress-track); overflow: hidden; }
+.stats-meter span { display: block; height: 100%; border-radius: inherit; background: var(--progress-fill); }
 
 /* Sidebar */
 .sidebar-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
 
 /* Shared building blocks */
-.panel { box-sizing: border-box; padding: 1rem; border: 1px solid var(--border); border-radius: 16px; background: var(--card-bg); }
-.glow-panel { border-color: var(--accent-line); box-shadow: 0 0 32px var(--accent-soft); }
-.ghost-button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.6rem; padding: 0 0.9rem; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
+/* Card: a rounded dark box with a thin border. .card is the same as .panel. */
+.panel, .card { box-sizing: border-box; padding: 1.1rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card-bg); }
+.glow-panel { border-color: var(--border); box-shadow: none; }
+/* A card's title with a thin divider under it. */
+.card-title { margin: 0; padding-bottom: 0.7rem; border-bottom: 1px solid var(--border); color: var(--text); font-size: 1rem; font-weight: 500; }
+/* Tile: a lighter rounded box inside a card. */
+.tile { box-sizing: border-box; min-width: 0; padding: 0.9rem 0.85rem; border-radius: var(--radius-md); background: var(--tile-bg); }
+/* Secondary actions: an outlined dark pill. */
+.ghost-button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.6rem; padding: 0 1rem; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--card-bg); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
 .ghost-button:hover { border-color: var(--accent-line); }
-.square-button { display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--text); cursor: pointer; }
+.square-button { display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--card-bg); color: var(--text); cursor: pointer; }
 .square-button:hover { border-color: var(--accent-line); }
 .square-button.small { width: 2rem; height: 2rem; border-color: transparent; background: transparent; color: var(--muted); }
-.accent-button { min-height: 2.9rem; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 0 20px var(--accent-glow); }
+.accent-button { min-height: 2.9rem; border: 0; border-radius: var(--radius-md); background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 0 20px var(--accent-glow); }
 .accent-button:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
 .form-field { display: flex; flex: 1; flex-direction: column; gap: 0.35rem; min-width: 0; font-size: 0.8rem; color: var(--muted); }
 .form-field.narrow { flex: 0 1 7rem; }
-.text-input { box-sizing: border-box; min-height: 2.75rem; padding: 0 0.85rem; border: 1px solid var(--border); border-radius: 10px; background: var(--field-bg); color: var(--text); font: inherit; font-size: 0.9rem; }
+.text-input { box-sizing: border-box; min-height: 2.75rem; padding: 0 0.85rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--field-bg); color: var(--text); font: inherit; font-size: 0.9rem; }
 .text-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .stepper-row { display: flex; gap: 0.75rem; }
-.stepper { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 10px; background: var(--field-bg); }
+.stepper { display: flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--field-bg); }
 .stepper button { width: 2.5rem; height: 2.6rem; border: 0; background: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
 .stepper output { flex: 1; text-align: center; color: var(--text); }
-.page-header h1, .day-page-title h1 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; }
+.page-header h1, .day-page-title h1 { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+
+/* Status chip: green (good), yellow (ok), gray (low), cyan (accent). */
+.chip { display: inline-flex; align-items: center; padding: 0.12rem 0.42rem; border-radius: 5px; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 500; line-height: 1.3; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.chip--good { background: var(--chip-good-bg); color: var(--chip-good); }
+.chip--ok { background: var(--chip-ok-bg); color: var(--chip-ok); }
+.chip--low { background: var(--chip-low-bg); color: var(--chip-low); }
+.chip--accent { background: var(--chip-accent-bg); color: var(--chip-accent); }
+/* Thin progress bar: .meter > span with a width. */
+.meter, .progress { height: 4px; border-radius: var(--radius-pill); background: var(--progress-track); overflow: hidden; }
+.meter span, .progress span { display: block; height: 100%; border-radius: inherit; background: var(--progress-fill); transition: width 0.3s; }
 
 /* Day page */
 .day-page, .gym-page { display: flex; flex: 1; flex-direction: column; gap: 1.25rem; min-height: 0; overflow-y: auto; padding-bottom: 1rem; }
@@ -1581,7 +1733,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .cal-hour::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed var(--grid-line); }
 .cal-hour:hover { background: var(--accent-soft); }
 .cal-ghost { position: absolute; left: 2px; right: 4px; box-sizing: border-box; padding: 0.2rem 0.5rem; border: 1px dashed var(--accent-line); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 0.75rem; pointer-events: none; }
-.cal-event { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; overflow: hidden; padding: 0.25rem 0.5rem; border: 1px solid var(--violet-line); border-left: 3px solid var(--violet); border-radius: 8px; background: var(--violet-soft); color: var(--text); font: inherit; text-align: left; cursor: pointer; backdrop-filter: blur(6px); }
+.cal-event { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; overflow: hidden; padding: 0.25rem 0.5rem; border: 1px solid var(--violet-line); border-left: 3px solid var(--violet); border-radius: var(--radius-sm); background: var(--violet-soft); color: var(--text); font: inherit; text-align: left; cursor: pointer; backdrop-filter: blur(6px); }
 .cal-event:hover { border-color: var(--violet); }
 .cal-event.short { flex-direction: row; align-items: center; gap: 0.4rem; padding-block: 0; }
 .cal-event-title { overflow: hidden; max-width: 100%; font-size: 0.82rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -1610,7 +1762,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gym-tabs-row > .gym-tabs { flex: 0 0 auto; }
 .gym-tabs-add-wrap { display: flex; flex: none; align-items: center; gap: 0.6rem; margin-left: auto; }
 .gym-tabs-add { flex: none; min-height: 2.5rem; padding: 0 0.85rem; font-size: 0.8rem; white-space: nowrap; box-shadow: 0 0 12px var(--accent-glow); }
-.gym-tab { min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--border); border-radius: 99px; background: transparent; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
+.gym-tab { min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
 .gym-tab:hover { border-color: var(--accent-line); color: var(--text); }
 .gym-tab[aria-selected="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
 .gym-tabs-add .label-short, .gym-max-note .label-short { display: none; }
@@ -1661,12 +1813,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) { .log-reveal, .log-reveal.is-open { transition: none; } }
 /* Rest timer */
 .rest-timer { display: flex; flex: 1 1 15rem; flex-direction: column; gap: 0.8rem; min-width: 0; }
-.rest-clock { font-size: 3rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rest-clock { font-size: 3rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .rest-timer.is-running .rest-clock { color: var(--accent); text-shadow: 0 0 18px var(--accent-glow); }
 .rest-timer.is-done { border-color: var(--accent-line); animation: rest-flash 0.5s ease-in-out 4; }
 .rest-timer.is-done .rest-clock { color: var(--accent); font-size: 2rem; }
 @keyframes rest-flash { 50% { box-shadow: 0 0 0 2px var(--accent), 0 0 36px var(--accent-glow); } }
-.rest-meter { height: 6px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.rest-meter { height: 4px; border-radius: var(--radius-pill); background: var(--progress-track); overflow: hidden; }
 .rest-meter span { display: block; height: 100%; background: var(--accent); transition: width 0.25s linear; }
 .rest-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .rest-actions .accent-button { flex: 1 1 8rem; }
@@ -1676,7 +1828,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .rest-length-row .square-button.small { border-color: var(--border); color: var(--text); font-size: 1.1rem; }
 .rest-length-value { min-width: 3.5rem; text-align: center; font-weight: 600; }
 .rest-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.rest-preset { padding: 0.35rem 0.7rem; border: 1px solid var(--border); border-radius: 99px; background: transparent; color: var(--muted); font-size: 0.8rem; cursor: pointer; }
+.rest-preset { padding: 0.35rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: transparent; color: var(--muted); font-size: 0.8rem; cursor: pointer; }
 .rest-preset:hover { border-color: var(--accent-line); color: var(--text); }
 .rest-preset.selected { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
 /* Week page strip while a gym session is on. */
@@ -1692,18 +1844,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .lift-goal-head { display: flex; align-items: center; gap: 0.6rem; }
 .lift-goal-name { font-weight: 600; }
 .lift-goal-pct { margin-left: auto; }
-.meter { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
-.meter span { display: block; height: 100%; border-radius: 99px; background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); transition: width 0.3s; }
 .inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
 .set-list { margin: 0; padding: 0; list-style: none; }
 .set-row { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; }
 .set-date { flex: 0 0 4rem; font-size: 0.75rem; }
 .set-lift { flex: 1; min-width: 0; }
-.pr-tag { padding: 0.1rem 0.4rem; border-radius: 6px; background: var(--accent); color: var(--accent-text); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.1em; }
+.pr-tag { padding: 0.12rem 0.42rem; border-radius: 5px; background: var(--chip-good-bg); color: var(--chip-good); font-family: var(--font-sans); font-size: 0.68rem; font-weight: 600; }
 /* History: one card per workout, then a workout's sets by exercise. */
 .workout-list { display: flex; flex-direction: column; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
-.workout-card { position: relative; display: flex; flex-direction: column; gap: 0.3rem; width: 100%; box-sizing: border-box; padding: 0.85rem 2.5rem 0.85rem 1rem; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.workout-card:hover, .workout-card:focus-visible { border-color: var(--accent); }
+.workout-card { position: relative; display: flex; flex-direction: column; gap: 0.3rem; width: 100%; box-sizing: border-box; padding: 0.85rem 2.5rem 0.85rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card-bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.workout-card:hover, .workout-card:focus-visible { border-color: var(--accent-line); }
 .workout-card-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; }
 .workout-card-name { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
 .workout-card-go { position: absolute; top: 50%; right: 0.9rem; display: inline-flex; transform: translateY(-50%); color: var(--muted); }
@@ -1727,9 +1877,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   translate: -50% 0;
   max-width: calc(100vw - 2rem);
   box-sizing: border-box;
-  padding: 0.6rem 1rem;
-  border: 1px solid var(--accent-line);
-  border-radius: 10px;
+  padding: 0.65rem 1.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
   background: var(--card-bg);
   color: var(--text);
   font-size: 0.85rem;
@@ -1770,7 +1920,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border: 0;
   background: none;
   color: var(--muted);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.72rem;
   text-align: left;
   cursor: pointer;
@@ -1795,7 +1945,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 8px;
   background: transparent;
   color: var(--accent);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.72rem;
   cursor: pointer;
 }
@@ -1993,7 +2143,7 @@ summary:active {
 .field-error { color: var(--high); font-size: 0.75rem; }
 .custom-lifts { display: flex; flex-direction: column; gap: 0.4rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
 .custom-lifts ul { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.custom-lift { display: inline-flex; align-items: center; gap: 0.1rem; padding-left: 0.65rem; border: 1px solid var(--border); border-radius: 99px; color: var(--text); font-size: 0.8rem; }
+.custom-lift { display: inline-flex; align-items: center; gap: 0.1rem; padding-left: 0.65rem; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); color: var(--text); font-size: 0.8rem; }
 .custom-lift .square-button.small { width: 1.75rem; height: 1.75rem; border-radius: 99px; }
 @media (max-width: 700px) {
   .inline-form .lift-field { flex-basis: 100%; }
@@ -2015,15 +2165,15 @@ summary:active {
 .plan-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
 @media (max-width: 900px) { .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .plan-grid { grid-template-columns: minmax(0, 1fr); } }
-.plan-card { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: 16px; background: var(--card-bg); }
+.plan-card { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 1.1rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card-bg); }
 .plan-card-pick { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; margin: -0.5rem; padding: 0.5rem; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .plan-card-pick .plan-card-name { margin-bottom: 0.25rem; }
-.plan-card:has(.plan-card-pick:hover), .plan-card:has(.plan-card-pick:focus-visible) { border-color: var(--accent); }
+.plan-card:has(.plan-card-pick:hover), .plan-card:has(.plan-card-pick:focus-visible) { border-color: var(--accent-line); }
 .plan-card-go { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: auto; padding-top: 0.25rem; color: var(--accent); font-weight: 600; }
 .plan-card-calendar { justify-content: center; min-height: 38px; font-size: 0.85rem; font-weight: 600; }
 .plan-card-name { margin: 0; font-size: 1.35rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .plan-tags { display: flex; flex-wrap: wrap; gap: 0.375rem; }
-.plan-tag { padding: 0.2rem 0.55rem; border: 1px solid var(--border); border-radius: 99px; color: var(--muted); font-size: 0.75rem; }
+.plan-tag { padding: 0.12rem 0.42rem; border-radius: 5px; background: var(--chip-low-bg); color: var(--chip-low); font-size: 0.72rem; }
 .plan-chip-wrap { display: inline-flex; align-items: center; }
 .plan-chip-wrap.own .plan-chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .plan-chip-remove { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; min-width: 1.9rem; border: 1px solid var(--border); border-left: 0; border-radius: 0 99px 99px 0; background: transparent; color: var(--muted); cursor: pointer; }
@@ -2035,15 +2185,15 @@ summary:active {
 .plan-new { display: flex; gap: 0.5rem; }
 .plan-new .text-input { flex: 1; min-width: 0; }
 .plan-order { display: flex; flex-direction: column; gap: 0.35rem; }
-.plan-order-row { display: flex; align-items: center; gap: 0.25rem; min-height: 2.5rem; border-bottom: 1px solid var(--border); }
+.plan-order-row { display: flex; align-items: center; gap: 0.25rem; min-height: 2.6rem; border-bottom: 1px solid var(--border); }
 .plan-order-name { flex: 1; min-width: 0; }
 .plan-order-row .square-button.small:disabled { opacity: 0.3; cursor: default; }
 
 /* Workout tab with a plan: big exercise buttons (at least 44px tall to tap mid-set). */
 .plan-exercises { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.plan-exercise { min-height: 2.9rem; padding: 0.4rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--field-bg); color: var(--text); font: inherit; font-size: 1rem; text-align: left; cursor: pointer; }
+.plan-exercise { min-height: 2.9rem; padding: 0.4rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--field-bg); color: var(--text); font: inherit; font-size: 1rem; text-align: left; cursor: pointer; }
 .plan-exercise:hover { border-color: var(--accent-line); }
-.plan-exercise[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.plan-exercise[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-line); }
 .plan-exercise .muted { font-size: 0.85rem; }
 .plan-chooser-list { display: flex; flex-direction: column; gap: 0.5rem; }
 .plan-chooser-list .ghost-button { justify-content: flex-start; min-height: 2.9rem; }
@@ -2055,7 +2205,7 @@ summary:active {
 .calendar-repeat { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
 .calendar-repeat input { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
 .calendar-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.calendar-actions button { flex: 1 1 11rem; min-height: 2.9rem; }
+.calendar-actions button { flex: 1 1 11rem; justify-content: center; min-height: 2.9rem; }
 
 /* Plan sheet: "Other…" opens the full exercise list. */
 .plan-other { align-self: flex-start; }
@@ -2097,10 +2247,10 @@ summary:active {
   gap: 0.75rem;
   padding: 0.75rem 0.75rem 0.75rem 1rem;
   border: 1px solid var(--accent-line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--card-bg);
   color: var(--text);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 .event-alert-text { flex: 1; font-weight: 600; }
 
@@ -2108,49 +2258,23 @@ summary:active {
    Near-black rounded cards, white numbers, soft gray labels, green/yellow/gray status
    chips, a teal glow behind the hero. Scoped to .gym-workout so other tabs are unchanged. */
 .gym-workout {
-  --gym-card: #ffffff;
-  --gym-tile: #f1f4f8;
-  --gym-line: #e1e7ef;
-  --gym-label: #5c6779;
-  --gym-faint: #9aa5b5;
-  --gym-number: #0b1220;
-  --gym-bar: #d3dae4;
-  --gym-bar-text: #3a4558;
-  --gym-today: #0b1220;
-  --gym-today-text: #ffffff;
-  --gym-glow: rgba(8, 126, 135, 0.16);
-  --gym-good: #13804f;
-  --gym-good-bg: rgba(19, 128, 79, 0.1);
-  --gym-ok: #8a5a00;
-  --gym-ok-bg: rgba(255, 181, 71, 0.2);
-  --gym-low: #4a5870;
-  --gym-low-bg: rgba(74, 88, 112, 0.1);
-  --gym-radius: 20px;
+  --gym-card: var(--card-bg);
+  --gym-tile: var(--tile-bg);
+  --gym-line: var(--border);
+  --gym-label: var(--muted);
+  --gym-faint: var(--faint);
+  --gym-number: var(--text);
+  --gym-bar: #2c3039;
+  --gym-bar-text: #c3c9d3;
+  --gym-today: #ffffff;
+  --gym-today-text: #07090c;
+  --gym-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   /* On wide screens it stays a readable column instead of stretching edge to edge. */
   width: 100%;
   max-width: 760px;
-}
-[data-theme="dark"] .gym-workout {
-  --gym-card: #0d0f13;
-  --gym-tile: #181b21;
-  --gym-line: #262a32;
-  --gym-label: #8d96a5;
-  --gym-faint: #4b525e;
-  --gym-number: #ffffff;
-  --gym-bar: #2c3039;
-  --gym-bar-text: #c3c9d3;
-  --gym-today: #ffffff;
-  --gym-today-text: #07090c;
-  --gym-glow: rgba(45, 150, 160, 0.34);
-  --gym-good: #6fd39a;
-  --gym-good-bg: rgba(111, 211, 154, 0.12);
-  --gym-ok: #e6d27c;
-  --gym-ok-bg: rgba(230, 210, 124, 0.13);
-  --gym-low: #9aa3b1;
-  --gym-low-bg: rgba(154, 163, 177, 0.12);
 }
 
 /* Hero: the big number, the week's bars, the pill. */
@@ -2159,22 +2283,6 @@ summary:active {
   flex-direction: column;
   gap: 1rem;
   padding: 1.25rem 1.1rem 1.1rem;
-  position: relative;
-  isolation: isolate;
-}
-/* The teal glow: a blurred oval behind the top of the hero, so its edges fade out on their own. */
-.gym-hero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -1.5rem;
-  left: 20%;
-  right: 0;
-  height: min(70%, 220px);
-  border-radius: 50%;
-  background: var(--gym-glow);
-  filter: blur(48px);
-  pointer-events: none;
 }
 .gym-hero-number { display: flex; flex-direction: column; gap: 0.15rem; margin: 0; }
 .gym-hero-value { color: var(--gym-number); font-size: 3.5rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -2282,10 +2390,6 @@ summary:active {
 .gym-tile-value small { margin-left: 0.2rem; color: var(--gym-number); font-size: 0.85rem; font-weight: 500; letter-spacing: 0; }
 .gym-tile-label { color: var(--gym-label); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
 
-.gym-chip { display: inline-flex; align-items: center; padding: 0.12rem 0.4rem; border-radius: 4px; font-size: 0.72rem; font-weight: 500; line-height: 1.3; white-space: nowrap; }
-.gym-chip--good { background: var(--gym-good-bg); color: var(--gym-good); }
-.gym-chip--ok { background: var(--gym-ok-bg); color: var(--gym-ok); }
-.gym-chip--low { background: var(--gym-low-bg); color: var(--gym-low); }
 
 .gym-plan-rows { display: flex; flex-direction: column; margin: 0.25rem 0 0; padding: 0; list-style: none; }
 .gym-plan-row {
@@ -2307,8 +2411,7 @@ summary:active {
 .gym-plan-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gym-plan-row-name { overflow: hidden; font-size: 0.95rem; white-space: nowrap; text-overflow: ellipsis; }
 .gym-plan-row-arrow { color: var(--gym-faint); font-size: 1.15rem; line-height: 1; }
-.gym-plan-row-bar { grid-column: 1 / -1; height: 4px; border-radius: 99px; background: var(--gym-tile); overflow: hidden; }
-.gym-plan-row-bar span { display: block; height: 100%; border-radius: inherit; background: var(--gym-number); transition: width 0.3s ease; }
+.gym-plan-row-bar { grid-column: 1 / -1; }
 .gym-week-empty { margin: 0.25rem 0 0; color: var(--gym-label); font-size: 0.9rem; }
 
 /* Log a set and Rest timer, restyled to match the card. */
@@ -2362,5 +2465,5 @@ summary:active {
   .gym-bar-track { height: 150px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gym-bar, .gym-plan-row-bar span { transition: none; }
+  .gym-bar, .meter span, .progress span { transition: none; }
 }

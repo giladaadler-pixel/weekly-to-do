@@ -22,8 +22,6 @@ function render(props) {
         onToday={() => {}}
         isCurrentWeek={true}
         stats={{ done: 0, total: 0 }}
-        theme="light"
-        onToggleTheme={() => {}}
         {...props}
       />
     )
@@ -73,10 +71,10 @@ describe("TopBar layout", () => {
     expect(container.textContent).not.toContain("✕");
   });
 
-  it("keeps the theme button last, at the far right", () => {
+  it("has no light/dark mode button: the app is dark only", () => {
     render();
-    const buttons = [...container.querySelectorAll(".top-bar > button")];
-    expect(buttons.at(-1).className).toBe("theme-button");
+    expect(container.querySelector(".theme-button")).toBeNull();
+    expect(container.querySelector('[aria-label*="mode"]')).toBeNull();
   });
 
   it("no longer has the Week | Accomplishments switch", () => {

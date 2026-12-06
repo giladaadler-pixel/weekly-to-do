@@ -7,7 +7,8 @@ export const DEFAULT_STATE = {
   tasks: [],
   repeats: [],
   goals: [],
-  theme: "light",
+  // The app is dark only. Kept so old saved data and backups (which may say "light") load unchanged; nothing reads it.
+  theme: "dark",
   ui: { sidebarPinned: false },
   // { id, goalId (null for general notes), text, date "YYYY-MM-DD" }
   notes: [],

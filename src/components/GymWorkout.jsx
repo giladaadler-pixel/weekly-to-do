@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { bestWeight, lastWeight, setsToday } from "../lib/gym.js";
+import { bestWeight, lastWeight, setNumber, setsToday } from "../lib/gym.js";
 import { DEFAULT_REST } from "../lib/restTimer.js";
 import GymWeek from "./GymWeek.jsx";
 import RestTimer from "./RestTimer.jsx";
@@ -31,10 +31,10 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
   const usingPlan = Boolean(planExercises) && picked !== OTHER_EXERCISE;
   // Two steps: Weight and Reps slide in once there's a lift to log (always with a plan
   // exercise picked) and stay open after logging and when switching lifts; then Log set and
-  // the note slide in once both are numbers above 0 (reps as saved: rounded), and hide again
-  // when either isn't.
+  // the note slide in once both hold a number (0 included, for bodyweight lifts), and hide
+  // again when either is empty or not a number.
   const open = usingPlan || logLift.choice !== "";
-  const ready = open && Number(weight) > 0 && Math.round(Number(reps)) > 0;
+  const ready = open && setNumber(weight) !== null && setNumber(reps) !== null;
 
   function pick(exercise) {
     setPicked(exercise);

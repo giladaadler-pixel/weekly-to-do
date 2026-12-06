@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { gymOf, makeLog, makeLiftGoal, lastWeight, setsToday, bestWeight, goalProgress, recordIds, trainedOn, liftOptions, canonicalLift, rememberLift, LIFTS } from "./gym.js";
+import { gymOf, makeLog, setNumber, makeLiftGoal, lastWeight, setsToday, bestWeight, goalProgress, recordIds, trainedOn, liftOptions, canonicalLift, rememberLift, LIFTS } from "./gym.js";
 import { parseBackup, exportBackup } from "./backup.js";
 
 const log = (id, lift, weight, date = "2026-10-27") => ({ id, date, lift, weight, reps: 5 });
@@ -10,14 +10,32 @@ describe("gym", () => {
     expect(gymOf({ gym: { logs: [log("a", "Squat", 100)] } }).lifts).toEqual([]);
   });
 
-  it("makes a set only with a positive weight and reps", () => {
+  it("makes a set when weight and reps are both numbers, 0 included", () => {
     expect(makeLog({ date: "d", lift: "Bench press", weight: "165", reps: "5" })).toMatchObject({
       lift: "Bench press",
       weight: 165,
       reps: 5,
     });
+    // Bodyweight (0 lbs) and 0 reps are fine.
+    expect(makeLog({ date: "d", lift: "Pull-up", weight: "0", reps: "8" })).toMatchObject({ weight: 0, reps: 8 });
+    expect(makeLog({ date: "d", lift: "Bench press", weight: "100", reps: "0" })).toMatchObject({ weight: 100, reps: 0 });
+    // Empty, blank, not a number, or below 0: no set.
     expect(makeLog({ date: "d", lift: "Bench press", weight: "", reps: "5" })).toBeNull();
-    expect(makeLog({ date: "d", lift: "Bench press", weight: "100", reps: "0" })).toBeNull();
+    expect(makeLog({ date: "d", lift: "Bench press", weight: "100", reps: " " })).toBeNull();
+    expect(makeLog({ date: "d", lift: "Bench press", weight: "abc", reps: "5" })).toBeNull();
+    expect(makeLog({ date: "d", lift: "Bench press", weight: "-5", reps: "5" })).toBeNull();
+    expect(makeLog({ date: "d", lift: "", weight: "100", reps: "5" })).toBeNull();
+  });
+
+  it("reads a typed weight or reps: any number from 0 up, else null", () => {
+    expect(setNumber("0")).toBe(0);
+    expect(setNumber("12.5")).toBe(12.5);
+    expect(setNumber(0)).toBe(0);
+    expect(setNumber("")).toBe(null);
+    expect(setNumber("  ")).toBe(null);
+    expect(setNumber("x")).toBe(null);
+    expect(setNumber("-1")).toBe(null);
+    expect(setNumber(undefined)).toBe(null);
   });
 
   it("saves the session's plan on a set, and leaves it off without one", () => {

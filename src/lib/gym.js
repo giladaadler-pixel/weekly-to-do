@@ -43,12 +43,21 @@ export function rememberLift(customLifts, lift) {
   return known.includes(lift.toLowerCase()) ? customLifts : [...customLifts, lift];
 }
 
-// A new set, or null unless weight and reps are positive numbers.
+// A weight or reps as typed: the number (0 included), or null when the field is empty,
+// not a number, or below 0.
+export function setNumber(value) {
+  if (value == null || String(value).trim() === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+// A new set, or null unless weight and reps are both numbers (0 is fine: bodyweight
+// lifts log 0 lbs). Reps are rounded to a whole number.
 export function makeLog({ date, lift, weight, reps, planId, planName }) {
-  const w = Number(weight);
-  const r = Math.round(Number(reps));
-  if (!lift || !(w > 0) || !(r > 0)) return null;
-  const log = { id: crypto.randomUUID(), date, lift, weight: w, reps: r };
+  const w = setNumber(weight);
+  const r = setNumber(reps);
+  if (!lift || w === null || r === null) return null;
+  const log = { id: crypto.randomUUID(), date, lift, weight: w, reps: Math.round(r) };
   return planId ? { ...log, planId, planName: planName ?? "" } : log;
 }
 

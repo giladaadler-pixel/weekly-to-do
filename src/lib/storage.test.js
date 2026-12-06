@@ -60,9 +60,9 @@ describe("theme", () => {
     expect(loadState(f).theme).toBe("dark");
   });
 
-  it("loads an old saved state without a theme as light", () => {
+  it("fills a missing theme with dark (the app is dark only)", () => {
     const old = { tasks: [], repeats: [], goals: [] };
-    expect(loadState(fake({ [STORAGE_KEY]: JSON.stringify(old) })).theme).toBe("light");
+    expect(loadState(fake({ [STORAGE_KEY]: JSON.stringify(old) })).theme).toBe("dark");
   });
 });
 
