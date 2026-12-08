@@ -15,6 +15,9 @@
   --bg-bottom: #6b5d56;
   --bg: #7a7370;
   --bg-gradient: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bottom) 100%);
+  /* Experiment: one solid warm taupe instead of the gradient. To switch back, point
+     body::before at var(--bg-gradient) again (--bg-gradient is kept, unused). */
+  --bg-solid: var(--bg-bottom);
 
   /* Frosted glass: a light fill, a blur of what's behind, a thin light border. */
   --glass-fill: rgba(255, 255, 255, 0.1);
@@ -1861,7 +1864,7 @@ body {
    instead of stretching it (background-attachment: fixed doesn't work on iOS Safari). */
 html { background-color: var(--bg); }
 body { background: transparent; text-shadow: var(--text-shadow); -webkit-font-smoothing: antialiased; }
-body::before { content: ""; position: fixed; z-index: -1; inset: 0; height: 100lvh; background: var(--bg-gradient); pointer-events: none; }
+body::before { content: ""; position: fixed; z-index: -1; inset: 0; height: 100lvh; background: var(--bg-solid); pointer-events: none; }
 .num, .stats, .week-range, .day-number, .cal-event-time, .cal-hour-label, .rest-clock, .rest-preset, .gym-tile-value, .text-input[type="number"] { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
 .accent { color: var(--accent); }
