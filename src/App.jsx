@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import { todayISO, weekStart, addDays } from "./lib/dates.js";
-import { loadState, saveState } from "./lib/storage.js";
+import { loadState, saveState, trySaveState } from "./lib/storage.js";
 import { makeTask, updateTask, deleteTask, editText, moveTask } from "./lib/tasks.js";
 import {
   makeRepeat,
@@ -19,6 +19,8 @@ import TopBar from "./components/TopBar.jsx";
 import AccomplishmentsPage from "./components/AccomplishmentsPage.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import SettingsMenu from "./components/SettingsMenu.jsx";
+import ProfileButton from "./components/ProfileButton.jsx";
+import { profilePhoto, withProfilePhoto, photoFromFile } from "./lib/profile.js";
 import ConfirmDialog from "./components/ConfirmDialog.jsx";
 import { exportBackup, parseBackup, backupFileName } from "./lib/backup.js";
 import { downloadFile } from "./lib/download.js";
@@ -193,6 +195,28 @@ export default function App() {
       setState(backup);
       showToast("Backup restored");
     }
+  }
+
+  // Profile photo: shrink the picked image, then save it right away. If it doesn't fit in
+  // storage, say so and keep the previous photo.
+  function saveProfilePhoto(photo, failMessage) {
+    const next = withProfilePhoto(stateRef.current, photo);
+    if (!trySaveState(next)) {
+      showToast(failMessage);
+      return;
+    }
+    setState(next);
+  }
+
+  async function pickProfilePhoto(file) {
+    let photo;
+    try {
+      photo = await photoFromFile(file);
+    } catch {
+      showToast("Couldn't read that photo — try another one");
+      return;
+    }
+    saveProfilePhoto(photo, "Couldn't save the photo — storage is full");
   }
 
   function setTasks(change) {
@@ -451,6 +475,11 @@ export default function App() {
         onEnableBadge={enableBadge}
         badgePermission={badgePermission}
         reminderTime={state.settings.reminderTime}
+      />
+      <ProfileButton
+        photo={profilePhoto(state)}
+        onPick={pickProfilePhoto}
+        onRemove={() => saveProfilePhoto(null, "Couldn't remove the photo — storage is full")}
       />
       <BottomNav
         page={page}

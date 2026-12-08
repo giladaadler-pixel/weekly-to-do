@@ -17,6 +17,8 @@ export const DEFAULT_STATE = {
   events: [],
   // Gym page: sets logged, strength goals, the user's own lifts and workout plans (see lib/gym.js)
   gym: { logs: [], lifts: [], customLifts: [], plans: [] },
+  // Profile picture: a small square JPEG as a data URL, or null for the "G" circle (see lib/profile.js).
+  profile: { photo: null },
 };
 
 // Saved data from an older version may be missing newer keys: fill them from the defaults.
@@ -38,11 +40,18 @@ export function loadState(storage) {
   return { ...DEFAULT_STATE };
 }
 
-export function saveState(state, storage) {
+// True if it saved. Used where the app must know, like a new profile photo that may not fit.
+export function trySaveState(state, storage) {
   try {
     storage ??= window.localStorage;
     storage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // Storage blocked or full: keep going without saving.
+    return false;
   }
+}
+
+export function saveState(state, storage) {
+  // Storage blocked or full: keep going without saving.
+  trySaveState(state, storage);
 }

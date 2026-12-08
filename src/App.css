@@ -73,6 +73,13 @@
   /* Pastel orb glow (Start button, today's dot): soft mint with a hint of pink. */
   --orb-mint: rgba(168, 246, 206, 0.95);
   --orb-pink: rgba(255, 184, 216, 0.8);
+  /* Profile picture with no photo: warm peach/pink blending into blue-gray. */
+  --avatar-gradient: linear-gradient(140deg, #f7c9a9 0%, #eeb1bf 42%, #a9a3b3 72%, #8f98a3 100%);
+  /* The enlarged profile view: the page behind blurs and darkens. */
+  --profile-dim: rgba(38, 32, 30, 0.5);
+  --profile-blur: blur(26px) saturate(120%);
+  /* Small round buttons that sit on a photo (the pencil). */
+  --glass-dark: rgba(46, 40, 38, 0.55);
   --orb-glow: radial-gradient(circle at 40% 45%, var(--orb-mint), transparent 62%), radial-gradient(circle at 68% 62%, var(--orb-pink), transparent 60%);
 
   /* Status chips: soft frosted chips, low contrast. Positive ones get a faint mint tint. */
@@ -2948,3 +2955,148 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .day--upcoming { background: linear-gradient(180deg, var(--upcoming-tint), transparent 55%), var(--day-bg); }
 .gym-tile-label { letter-spacing: 0.03em; }
 @media (max-width: 430px) { .gym-tile-value { font-size: 1.2rem; } .gym-tile-label { font-size: 0.58rem; letter-spacing: 0.02em; } }
+
+/* ===================== Profile picture =====================
+   A round button in the top-right corner of every page, mirroring the settings gear, and
+   the full-screen view it opens (ProfileButton.jsx). */
+.profile-button {
+  position: fixed;
+  z-index: 60;
+  top: var(--pad-top);
+  right: calc(0.5rem + var(--safe-right));
+  box-sizing: border-box;
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 50%;
+  background: var(--glass-fill);
+  box-shadow: var(--highlight), var(--shadow-sm);
+  cursor: pointer;
+}
+.profile-button:hover, .profile-button:focus-visible { border-color: var(--accent-line); box-shadow: var(--highlight), var(--glow-white); }
+/* While the big view is open the photo "is" the big circle, so the corner one steps away. */
+.profile-button.is-hidden { visibility: hidden; }
+
+.avatar { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.avatar--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--avatar-gradient);
+  color: #ffffff;
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: 0 1px 3px rgba(90, 64, 60, 0.3);
+}
+.profile-button-avatar.avatar--empty { font-size: 0.95rem; }
+.profile-big-avatar.avatar--empty { font-size: clamp(5rem, 30vw, 9.5rem); font-weight: 500; }
+
+/* Full screen, above the bottom bar (70) and the settings box (80), below popups (100). */
+.profile-overlay {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--profile-dim);
+  backdrop-filter: var(--profile-blur);
+  -webkit-backdrop-filter: var(--profile-blur);
+  touch-action: none;
+  overscroll-behavior: contain;
+  text-shadow: var(--text-shadow);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .profile-overlay { background: rgba(58, 50, 47, 0.92); }
+}
+.profile-stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: calc(var(--safe-top) + 1rem) 1rem 1rem;
+}
+/* About 72% of a phone's width, at most 360px. */
+.profile-big {
+  position: relative;
+  width: min(72vw, 360px, 52vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--glass-border-strong), 0 30px 80px rgba(40, 30, 26, 0.35);
+  transform-origin: center;
+  will-change: transform;
+}
+.profile-big .avatar { pointer-events: none; }
+/* The pencil on the circle's lower-right edge (at 45°: 14.6% in from the corner). */
+.profile-edit {
+  position: absolute;
+  right: 14.6%;
+  bottom: 14.6%;
+  translate: 50% 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 50%;
+  background: var(--glass-dark);
+  color: var(--text);
+  box-shadow: var(--highlight), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  cursor: pointer;
+}
+.profile-edit:hover { background: rgba(60, 52, 49, 0.7); }
+
+/* Change photo / Remove photo: round frosted icons with labels, centred at the bottom. */
+.profile-actions {
+  display: flex;
+  justify-content: center;
+  gap: 1.75rem;
+  padding: 1rem 1rem calc(var(--safe-bottom) + 2.25rem);
+  animation: profile-actions-in 0.3s ease-out both;
+}
+.profile-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  width: 5.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.profile-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--glass-fill-strong);
+  box-shadow: var(--highlight);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.profile-action:hover .profile-action-icon { background: var(--glass-fill-hover); box-shadow: var(--highlight), var(--glow-white); }
+.profile-action:focus-visible { outline: none; }
+.profile-action:focus-visible .profile-action-icon { outline: 2px solid var(--accent); outline-offset: 3px; }
+.profile-action-label { color: var(--muted); font-size: 0.82rem; font-weight: 500; white-space: nowrap; }
+@keyframes profile-actions-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .profile-actions { animation: none; }
+}
+/* Toasts (like "Couldn't save the photo") show above the profile view. */
+.toast { z-index: 110; }
+/* With the profile view open, toasts sit above its Change/Remove buttons. */
+body:has(.profile-overlay) .toast { bottom: calc(var(--safe-bottom) + 9.5rem); }
