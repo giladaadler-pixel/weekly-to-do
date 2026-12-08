@@ -2062,36 +2062,6 @@ select.text-input { appearance: none; -webkit-appearance: none; padding-right: 2
 .rest-timer--compact .rest-actions .ghost-button { min-height: 2.4rem; }
 .rest-timer--compact .rest-meter { flex: 1 0 100%; height: 3px; }
 @media (prefers-reduced-motion: reduce) { .rest-timer.is-done { animation: none; box-shadow: 0 0 0 2px var(--accent); } }
-.lift-goal { display: flex; flex-direction: column; gap: 0.4rem; }
-.lift-goal-head { display: flex; align-items: center; gap: 0.6rem; }
-.lift-goal-head .small-text { flex-shrink: 0; white-space: nowrap; }
-.lift-goal-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.lift-goal-pct { margin-left: auto; }
-/* Strength goals: a small row that slides open (Reveal) to the goals and the add form. */
-.strength-goals { gap: 1.1rem; padding: 0; }
-.gym-panel .strength-goals, .gym-workout .strength-goals { display: flex; flex-direction: column; gap: 0; }
-.strength-goals-toggle { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 3.25rem; padding: 0 1.1rem; border: 0; border-radius: var(--radius-lg); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.strength-goals-toggle:hover .strength-goals-title { color: var(--accent); }
-.strength-goals-title { margin: 0; font-size: 1rem; font-weight: 500; }
-.strength-goals-count { font-variant-numeric: tabular-nums; }
-.strength-goals-arrow { display: inline-flex; margin-left: auto; color: var(--muted); transition: rotate 0.28s ease-out; }
-.strength-goals.is-open .strength-goals-arrow { rotate: 90deg; }
-.strength-goals .log-reveal { margin-top: 0; }
-.strength-goals-body { display: flex; flex-direction: column; gap: 0.9rem; padding: 0.9rem 1.1rem 1.1rem; border-top: 1px solid var(--border); }
-@media (prefers-reduced-motion: reduce) { .strength-goals-arrow { transition: none; } }
-.goal-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
-.goal-form .text-input { width: 100%; min-width: 0; height: 2.75rem; }
-.goal-form-add { padding: 0 1.1rem; white-space: nowrap; }
-/* Phones: Lift on its own row, Target + Due date side by side, then a full-width button. */
-@media (max-width: 700px) {
-  /* The date gets the wider half so mm/dd/yyyy and its icon always fit. */
-  .goal-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
-  .goal-form input[type="date"] { padding: 0 0.6rem; }
-  .goal-form .lift-field, .goal-form-add { grid-column: 1 / -1; }
-  /* iPhone date fields keep a wide built-in size unless their own look is turned off. */
-  .goal-form input[type="date"] { -webkit-appearance: none; appearance: none; }
-  .goal-form input[type="date"]::-webkit-date-and-time-value { text-align: left; }
-}
 .inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
 .set-list { margin: 0; padding: 0; list-style: none; }
 .set-row { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; }
@@ -2881,7 +2851,7 @@ summary:active {
 
 /* Soft hovers on rows and the calendar grid */
 .task:hover, .day-open:hover, .cal-hour:hover { background: rgba(255, 255, 255, 0.08); }
-.day-open:hover .day-open-arrow, .fold-button:hover, .strength-goals-toggle:hover .strength-goals-title { color: var(--text); }
+.day-open:hover .day-open-arrow, .fold-button:hover { color: var(--text); }
 .cal-ghost { border-color: var(--accent-line); background: rgba(255, 255, 255, 0.12); color: var(--text); }
 .cal-event { border-radius: var(--radius-sm); }
 .more-button { border-radius: var(--radius-pill); color: var(--text); }
@@ -3100,3 +3070,125 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .toast { z-index: 110; }
 /* With the profile view open, toasts sit above its Change/Remove buttons. */
 body:has(.profile-overlay) .toast { bottom: calc(var(--safe-bottom) + 9.5rem); }
+
+/* ===================== Goals ticker =====================
+   Fixed in the top band on every page, between the settings gear (left) and the profile
+   picture (right), with a small gap to each. The text slides right to left in a seamless
+   loop (GoalsTicker.jsx sets --ticker-duration from its width, for a steady speed) and fades
+   out at both ends. Not interactive. */
+:root {
+  --corner-button: 2.25rem;
+  --ticker-gap: 0.5rem;
+}
+.goals-ticker {
+  position: fixed;
+  z-index: 60;
+  top: var(--pad-top);
+  left: calc(0.5rem + var(--safe-left) + var(--corner-button) + var(--ticker-gap));
+  right: calc(0.5rem + var(--safe-right) + var(--corner-button) + var(--ticker-gap));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: var(--corner-button);
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-fill);
+  box-shadow: var(--highlight);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  pointer-events: none;
+  user-select: none;
+}
+.ticker-track {
+  display: flex;
+  flex: none;
+  width: max-content;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  animation: ticker-slide var(--ticker-duration, 20s) linear infinite;
+  will-change: transform;
+}
+/* The soft edge fade stays still while the text moves, so it's on a window inside the capsule. */
+.ticker-window {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+.ticker-half, .ticker-unit { display: flex; flex: none; }
+.ticker-item { display: inline-flex; align-items: center; }
+.ticker-dot { padding: 0 0.85rem; color: var(--faint); }
+@keyframes ticker-slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+/* Reduced motion: still, one pass of the goals, cut off with an ellipsis. */
+@media (prefers-reduced-motion: reduce) {
+  .ticker-window { display: block; padding: 0 0.9rem; line-height: var(--corner-button); -webkit-mask-image: none; mask-image: none; }
+  .ticker-track { display: block; width: auto; overflow: hidden; line-height: inherit; text-overflow: ellipsis; animation: none; }
+  .ticker-half, .ticker-unit { display: inline; }
+  .ticker-half + .ticker-half, .ticker-unit + .ticker-unit { display: none; }
+  .ticker-unit > .ticker-item:last-child .ticker-dot { display: none; }
+  .ticker-item { display: inline; }
+}
+
+/* ===================== Strength goals on the Plans tab ===================== */
+.goal-rows { display: flex; flex-direction: column; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.goal-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0 0.4rem 0 1rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-fill);
+  box-shadow: var(--highlight);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+}
+.goal-row-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goal-row-lift { font-weight: 600; }
+.goal-row-target { color: var(--text); }
+.goal-row-due { flex-shrink: 0; color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+.goal-row-delete { flex-shrink: 0; width: 2.5rem; height: 2.5rem; }
+.plan-goals-actions { display: flex; }
+.plan-goals-add { min-height: 2.5rem; padding: 0 1.1rem; font-size: 0.9rem; }
+
+/* Target lbs and Due date: side by side when there's room, stacked on phones so the date
+   is never cut off. */
+.goal-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0.75rem; }
+.goal-fields .text-input { width: 100%; min-width: 0; }
+.goal-fields input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 2.75rem; padding: 0 0.75rem; }
+.goal-fields input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+@media (max-width: 480px) { .goal-fields { grid-template-columns: minmax(0, 1fr); } }
+.goal-sheet { width: min(24rem, 92vw); }
+.goal-sheet .lift-field .text-input { width: 100%; }
+
+/* New plan: the optional goal, sliding open like Log a set. */
+.plan-goal { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--glass-border); }
+.plan-goal:not(.is-open) { gap: 0; }
+.plan-goal .log-reveal { margin-top: 0; }
+.plan-goal-toggle {
+  align-self: flex-start;
+  min-height: 2.4rem;
+  padding: 0 1rem;
+  border: 1px dashed var(--glass-border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.plan-goal-toggle:hover { background: var(--glass-fill-hover); }
+.plan-goal.is-open .plan-goal-toggle { border-style: solid; color: var(--muted); }
+.plan-goal-fields { display: flex; flex-direction: column; gap: 0.75rem; }
+.plan-goal-fields .text-input { width: 100%; }

@@ -20,6 +20,7 @@ import AccomplishmentsPage from "./components/AccomplishmentsPage.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import SettingsMenu from "./components/SettingsMenu.jsx";
 import ProfileButton from "./components/ProfileButton.jsx";
+import GoalsTicker from "./components/GoalsTicker.jsx";
 import { profilePhoto, withProfilePhoto, photoFromFile } from "./lib/profile.js";
 import ConfirmDialog from "./components/ConfirmDialog.jsx";
 import { exportBackup, parseBackup, backupFileName } from "./lib/backup.js";
@@ -476,6 +477,7 @@ export default function App() {
         badgePermission={badgePermission}
         reminderTime={state.settings.reminderTime}
       />
+      <GoalsTicker goals={gymOf(state).lifts} />
       <ProfileButton
         photo={profilePhoto(state)}
         onPick={pickProfilePhoto}

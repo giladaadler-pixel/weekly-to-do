@@ -3,6 +3,7 @@ import { liftOptions } from "../lib/gym.js";
 import GymTabs, { loadTab, saveTab } from "./GymTabs.jsx";
 import GymWorkout from "./GymWorkout.jsx";
 import GymPlans from "./GymPlans.jsx";
+import PlanGoals from "./PlanGoals.jsx";
 import GymHistory from "./GymHistory.jsx";
 import CalendarSheet from "./CalendarSheet.jsx";
 import { MAX_PLANS } from "../lib/plans.js";
@@ -16,8 +17,8 @@ const TABS = [
 
 // The Gym page: a header, then three tabs (with a small button at
 // the right of the tab row: "+ Add/Edit workout plan", which opens Plans, or on Plans
-// "+ Add workout plan", which opens a new plan) — Workout (log a set, the rest timer, this week and
-// strength goals), History (past workouts) and Plans (add and edit plans; never starts a session). Starting a
+// "+ Add workout plan", which opens a new plan) — Workout (log a set, the rest timer, this week),
+// History (past workouts) and Plans (add and edit plans, and strength goals; never starts a session). Starting a
 // session (the bottom bar's Start) swaps the tabs for "Choose your
 // workout" (GymPlans): your plans, where you add and edit them; picking one starts the session
 // on the Workout tab. Ending a session is the bottom bar's job (App). Exercises are managed in the plan
@@ -137,13 +138,16 @@ export default function GymPage({ gym, todayIso, gymActions, gymSession, onToast
             )}
             {tab === "history" && <GymHistory gym={gym} gymActions={gymActions} />}
             {tab === "plans" && (
-              <GymPlans
-                gym={gym}
-                gymActions={gymActions}
-                onCalendar={onAddEvent && setCalendarPlan}
-                creating={creating}
-                onCreateClose={() => setCreating(false)}
-              />
+              <>
+                <GymPlans
+                  gym={gym}
+                  gymActions={gymActions}
+                  onCalendar={onAddEvent && setCalendarPlan}
+                  creating={creating}
+                  onCreateClose={() => setCreating(false)}
+                />
+                <PlanGoals gym={gym} gymActions={gymActions} />
+              </>
             )}
           </div>
         </>

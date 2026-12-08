@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { bestWeight, lastWeight, setNumber, setsToday } from "../lib/gym.js";
 import GymWeek from "./GymWeek.jsx";
-import StrengthGoals from "./StrengthGoals.jsx";
 import RestTimer from "./RestTimer.jsx";
 import Reveal from "./Reveal.jsx";
 import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
@@ -10,7 +9,7 @@ import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
 const OTHER_EXERCISE = "__other_exercise__";
 
 // Workout tab, top to bottom: Log a set beside the rest timer (stacked on phones), the
-// "This week" card (GymWeek), then Strength goals (folded until tapped).
+// "This week" card (GymWeek). Strength goals live on the Plans tab (and the top-bar ticker).
 // With a plan (a session following one that has exercises), its exercises are big buttons
 // in plan order, each with today's set count, and the weight starts at the last one logged.
 // Logging a set always starts the rest timer. Without a plan exercise, the Lift dropdown
@@ -133,7 +132,6 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
         {gymSession && <RestTimer session={gymSession.session} left={gymSession.left} actions={gymSession.actions} />}
       </div>
       <GymWeek gym={gym} todayIso={todayIso} gymActions={gymActions} />
-      <StrengthGoals gym={gym} options={options} gymActions={gymActions} />
     </div>
   );
 }

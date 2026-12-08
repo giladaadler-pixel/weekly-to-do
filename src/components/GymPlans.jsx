@@ -161,6 +161,7 @@ export default function GymPlans({ gym, gymActions, onPick, onBack, onCalendar, 
           onDelete={gymActions.deletePlan}
           onAddExercise={gymActions.addExercise}
           onForgetExercise={gymActions.forgetLift}
+          onAddGoal={gymActions.addLift}
           onClose={closeSheet}
         />
       )}

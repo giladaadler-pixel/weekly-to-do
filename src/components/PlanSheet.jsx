@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { canonicalLift, liftOptions } from "../lib/gym.js";
 import { STARTER_PLANS, findPlanByName, movePlanExercise, suggestionsFor, toggleExercise } from "../lib/plans.js";
 import Icon from "./Icons.jsx";
+import Reveal from "./Reveal.jsx";
+import { GoalFields, validTarget } from "./PlanGoals.jsx";
 
 // Create or edit one workout plan: its name, which exercises are in it, and their order.
 // A starter name (Push day, Leg day…) shows suggested exercises to tap in or out; "Other…"
@@ -14,7 +16,10 @@ import Icon from "./Icons.jsx";
 // plan: { id?, name, exercises } — no id means a new plan, with name suggestions
 // (Push day, Pull day…) above the name field.
 // onSave({ id, name, exercises }) returns false when the name is blank.
-export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, onForgetExercise, onClose }) {
+// New plans only: once it has lifts, "+ Add a goal for this plan" slides open an optional
+// goal (one of the plan's lifts, Target lbs, Due date), saved with the plan through
+// onAddGoal({ lift, target, due }) as a normal strength goal. Closed, the plan saves alone.
+export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, onForgetExercise, onAddGoal, onClose }) {
   const [name, setName] = useState(plan.name);
   const [exercises, setExercises] = useState(plan.exercises);
   // "" or the message under the name field.
@@ -29,6 +34,16 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
   // In the spelling you already use, if any, so sets and PRs stay together.
   const suggestions = suggestionsFor(name).map((s) => canonicalLift(s, gym));
   const toggle = (ex) => setExercises((list) => toggleExercise(list, ex));
+  // The optional goal (new plans only).
+  const offerGoal = !plan.id && Boolean(onAddGoal);
+  const [goalOpen, setGoalOpen] = useState(false);
+  const [goalLift, setGoalLift] = useState("");
+  const [goalTarget, setGoalTarget] = useState("");
+  const [goalDue, setGoalDue] = useState("");
+  const [goalError, setGoalError] = useState(false);
+  // A lift taken out of the plan can't stay the goal's lift.
+  const goalLiftShown = exercises.includes(goalLift) ? goalLift : (exercises[0] ?? "");
+  const withGoal = offerGoal && goalOpen && exercises.length > 0;
 
   useEffect(() => {
     function onKey(e) {
@@ -40,6 +55,11 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
 
   function onSubmit(e) {
     e.preventDefault();
+    if (withGoal && !validTarget(goalTarget)) {
+      setGoalError(true);
+      e.currentTarget.querySelector("#plan-goal-target")?.focus();
+      return;
+    }
     const twin = findPlanByName(gym.plans, name);
     const error = !name.trim()
       ? "Enter a plan name"
@@ -51,6 +71,7 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
       e.currentTarget.querySelector("#plan-name")?.focus();
       return;
     }
+    if (withGoal) onAddGoal({ lift: goalLiftShown, target: goalTarget, due: goalDue });
     onClose();
   }
 
@@ -256,6 +277,52 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
             })}
           </ol>
         </div>
+
+        {offerGoal && exercises.length > 0 && (
+          <div className={`plan-goal${goalOpen ? " is-open" : ""}`}>
+            <button
+              type="button"
+              className="plan-goal-toggle"
+              aria-expanded={goalOpen}
+              aria-controls="plan-goal-fields"
+              onClick={() => {
+                setGoalOpen((o) => !o);
+                setGoalError(false);
+              }}
+            >
+              {goalOpen ? "Skip the goal" : "+ Add a goal for this plan"}
+            </button>
+            <Reveal open={goalOpen}>
+              <div id="plan-goal-fields" className="plan-goal-fields">
+                <label className="form-field">
+                  <span>Lift</span>
+                  <select className="text-input" value={goalLiftShown} onChange={(e) => setGoalLift(e.target.value)}>
+                    {exercises.map((ex) => (
+                      <option key={ex} value={ex}>
+                        {ex}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <GoalFields
+                  target={goalTarget}
+                  onTarget={(v) => {
+                    setGoalTarget(v);
+                    setGoalError(false);
+                  }}
+                  due={goalDue}
+                  onDue={setGoalDue}
+                  idPrefix="plan-goal"
+                />
+                {goalError && (
+                  <span className="field-error" role="alert">
+                    Enter a target above 0, or skip the goal
+                  </span>
+                )}
+              </div>
+            </Reveal>
+          </div>
+        )}
 
         {confirmingDelete ? (
           <div className="delete-choices" role="alert">

@@ -85,14 +85,15 @@ function typeInto(input, value) {
 const button = (text) => [...container.querySelectorAll("button")].find((b) => b.textContent.trim() === text);
 
 describe("GymPage", () => {
-  it("has three tabs and opens on Workout: log, rest timer, this week, strength goals", () => {
+  it("has three tabs and opens on Workout: log, rest timer, this week (no strength goals)", () => {
     renderGym();
     expect([...container.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Workout", "History", "Plans"]);
     expect(tab("Workout").getAttribute("aria-selected")).toBe("true");
-    expect(headings()).toEqual(["Log a set", "Rest timer", "This week · 0 sessions", "Strength goals"]);
+    expect(headings()).toEqual(["Log a set", "Rest timer", "This week · 0 sessions"]);
     // No hero, bar chart or start pill any more.
     const workout = container.querySelector("#gym-panel-workout .gym-workout");
-    expect([...workout.children].map((c) => c.className)).toEqual(["gym-focus", "gym-week-card", "panel strength-goals"]);
+    expect([...workout.children].map((c) => c.className)).toEqual(["gym-focus", "gym-week-card"]);
+    expect(container.querySelector(".strength-goals, .plan-goals")).toBe(null);
     expect(container.querySelector(".gym-hero, .gym-bars, .gym-pill")).toBe(null);
     expect(container.querySelector(".stat-row")).toBe(null);
     expect(container.querySelector(".gym-plans")).toBe(null);
@@ -317,51 +318,66 @@ describe("Workout tab: this week", () => {
   });
 });
 
-describe("Strength goals on the Workout tab", () => {
-  const toggle = () => container.querySelector(".strength-goals-toggle");
-  const body = () => container.querySelector(".strength-goals .log-reveal");
+describe("Strength goals on the Plans tab", () => {
+  const goalsSection = () => container.querySelector(".plan-goals");
+  const sheet = () => document.querySelector(".goal-sheet");
+  const save = () => [...sheet().querySelectorAll("button")].find((b) => b.textContent === "Save");
 
   beforeEach(() => {
     gymActions.addLift.mockClear();
     gymActions.removeLift.mockClear();
+    localStorage.setItem(TAB_KEY, "plans");
   });
 
-  it("starts as a small closed row with the count, and opens and closes when tapped", () => {
-    renderGym();
-    expect(toggle().textContent).toBe("Strength goals1");
-    expect(toggle().getAttribute("aria-expanded")).toBe("false");
-    expect(body().className).not.toContain("is-open");
-    expect(body().hasAttribute("inert")).toBe(true);
-    act(() => toggle().click());
-    expect(toggle().getAttribute("aria-expanded")).toBe("true");
-    expect(body().className).toContain("is-open");
-    expect(container.querySelector(".lift-goal-name").textContent).toBe("Bench press 225");
-    act(() => toggle().click());
-    expect(body().className).not.toContain("is-open");
+  afterEach(() => {
+    document.querySelectorAll(".modal-backdrop").forEach((b) => b.remove());
   });
 
-  it("adds and removes goals as before", () => {
+  it("comes after Your workout plans, one row per goal", () => {
+    renderGym(IDLE_SESSION, timerActions(), { ...gym, lifts: [{ id: "g1", lift: "Bench press", target: 225, due: "2026-12-26" }] });
+    expect(headings()).toEqual(["Your workout plans", "Strength goals"]);
+    const row = goalsSection().querySelector(".goal-row");
+    expect(row.querySelector(".goal-row-text").textContent).toBe("Bench press → 225 lbs");
+    expect(row.querySelector(".goal-row-due").textContent).toBe("Due Dec 26");
+    expect(button("+ Add goal")).toBeTruthy();
+  });
+
+  it("says No goals yet. when there are none", () => {
+    renderGym(IDLE_SESSION, timerActions(), { ...gym, lifts: [] });
+    expect(goalsSection().querySelector(".empty-text").textContent).toBe("No goals yet.");
+    expect(goalsSection().querySelector(".goal-row")).toBe(null);
+    expect(button("+ Add goal")).toBeTruthy();
+  });
+
+  it("asks before deleting a goal", () => {
     renderGym();
-    act(() => toggle().click());
-    const form = container.querySelector(".goal-form");
-    const select = form.querySelector("select");
-    act(() => {
-      select.value = "Squat";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    typeInto(form.querySelector('input[type="number"]'), "315");
-    typeInto(form.querySelector('input[type="date"]'), "2026-12-31");
-    expect(form.querySelector(".goal-form-add").textContent).toBe("+ Add goal");
-    act(() => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-    expect(gymActions.addLift).toHaveBeenCalledWith({ lift: "Squat", target: "315", due: "2026-12-31" });
-    act(() => container.querySelector('[aria-label="Remove goal Bench press 225"]').click());
+    act(() => container.querySelector('[aria-label="Delete goal Bench press 225 lbs"]').click());
+    expect(container.querySelector(".confirm-dialog").textContent).toContain("Delete this goal?");
+    act(() => button("Cancel").click());
+    expect(gymActions.removeLift).not.toHaveBeenCalled();
+    act(() => container.querySelector('[aria-label="Delete goal Bench press 225 lbs"]').click());
+    act(() => [...container.querySelectorAll(".confirm-dialog button")].find((b) => b.textContent === "Delete").click());
     expect(gymActions.removeLift).toHaveBeenCalledWith("g1");
   });
 
-  it("isn't on the History tab", () => {
-    localStorage.setItem(TAB_KEY, "history");
-    renderGym();
-    expect(container.querySelector(".strength-goals")).toBe(null);
+  it("+ Add goal opens a popup that saves only with a lift and a target above 0", () => {
+    renderGym(IDLE_SESSION, timerActions(), { ...gym, customLifts: ["Hip thrust"] });
+    act(() => button("+ Add goal").click());
+    const select = sheet().querySelector("select");
+    expect([...select.options].map((o) => o.textContent)).toContain("Hip thrust");
+    expect(save().disabled).toBe(true);
+    act(() => {
+      select.value = "Hip thrust";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    typeInto(sheet().querySelector('input[type="number"]'), "0");
+    expect(save().disabled).toBe(true);
+    typeInto(sheet().querySelector('input[type="number"]'), "185");
+    typeInto(sheet().querySelector('input[type="date"]'), "2027-01-31");
+    expect(save().disabled).toBe(false);
+    act(() => sheet().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(gymActions.addLift).toHaveBeenCalledWith({ lift: "Hip thrust", target: "185", due: "2027-01-31" });
+    expect(sheet()).toBe(null);
   });
 });
 
