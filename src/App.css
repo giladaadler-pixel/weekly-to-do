@@ -1,81 +1,122 @@
 /* ===================== Design tokens =====================
-   One dark theme for the whole app (there is no light mode). Near-black background with
-   a soft teal glow at the top of each page, rounded dark cards with 1px borders, white
-   numbers and headings, soft gray labels, and green/yellow/gray status chips. Cyan is
-   the accent for primary buttons. Components use these variables, never raw colors. */
+   One calm theme for the whole app (there is no light mode): a soft, fixed vertical
+   gradient from cool blue-gray to warm taupe, frosted-glass cards and pills on top of it,
+   soft white text, and white as the accent (solid white pills with dark text for primary
+   actions, a brighter frosted fill plus a soft white glow for selected things). A pastel
+   mint/pink glow marks the Start button and today. Components use these variables,
+   never raw colors. */
 :root {
   color-scheme: dark;
 
+  /* Page background: a fixed gradient (body::before). --bg is the solid mid tone, for
+     the canvas behind it and anything that needs one flat color. */
+  --bg-top: #868d95;
+  --bg-mid: #7f7978;
+  --bg-bottom: #6b5d56;
+  --bg: #7a7370;
+  --bg-gradient: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bottom) 100%);
+
+  /* Frosted glass: a light fill, a blur of what's behind, a thin light border. */
+  --glass-fill: rgba(255, 255, 255, 0.1);
+  --glass-fill-strong: rgba(255, 255, 255, 0.14);
+  --glass-fill-hover: rgba(255, 255, 255, 0.18);
+  --glass-fill-active: rgba(255, 255, 255, 0.26);
+  --glass-border: rgba(255, 255, 255, 0.2);
+  --glass-border-strong: rgba(255, 255, 255, 0.32);
+  --glass-blur: blur(24px) saturate(140%);
+  --glass-blur-soft: blur(14px) saturate(140%);
+  /* Popups: a stronger, warmer fill and blur so they read over anything. */
+  --glass-popup: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08)), rgba(112, 102, 98, 0.62);
+  --glass-popup-blur: blur(32px) saturate(150%);
+  /* No backdrop-filter: a solid, semi-opaque taupe instead. */
+  --glass-fallback: rgba(110, 99, 94, 0.9);
+  --glass-fallback-popup: rgba(104, 94, 90, 0.97);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
   /* Surfaces */
-  --bg: #050608;
-  --card-bg: #0d0f13;
-  --day-bg: #0d0f13;
-  --tile-bg: #171a20;
-  --field-bg: #14171c;
-  --today-bg: #0f1418;
-  --backdrop: rgba(0, 0, 0, 0.72);
-  --glow: rgba(45, 150, 160, 0.4);
-  --glow-soft: rgba(45, 150, 160, 0.12);
+  --card-bg: var(--glass-fill);
+  --day-bg: var(--glass-fill);
+  --tile-bg: rgba(255, 255, 255, 0.12);
+  --field-bg: rgba(255, 255, 255, 0.1);
+  --today-bg: rgba(255, 255, 255, 0.16);
+  --backdrop: rgba(52, 44, 40, 0.38);
+
+  /* Shadows: soft and warm, never black. */
+  --shadow-sm: 0 6px 18px rgba(48, 38, 34, 0.14);
+  --shadow-lg: 0 24px 60px rgba(48, 38, 34, 0.3);
 
   /* Lines */
-  --border: #23272f;
-  --border-strong: #343a45;
-  --today-border: rgba(62, 230, 240, 0.45);
+  --border: var(--glass-border);
+  --border-strong: var(--glass-border-strong);
+  --control-border: rgba(255, 255, 255, 0.55);
+  --today-border: rgba(255, 255, 255, 0.5);
 
   /* Text */
-  --text: #f4f6f9;
-  --muted: #8d96a5;
-  --faint: #4f5663;
+  --text: #f5f3f0;
+  --muted: rgba(255, 255, 255, 0.75);
+  --faint: rgba(255, 255, 255, 0.5);
+  --text-shadow: 0 1px 2px rgba(48, 38, 34, 0.22);
 
-  /* Accent: cyan, for primary buttons, focus and live state */
-  --accent: #3ee6f0;
-  --accent-text: #041016;
-  --accent-soft: rgba(62, 230, 240, 0.08);
-  --accent-line: rgba(62, 230, 240, 0.45);
-  --accent-glow: rgba(62, 230, 240, 0.26);
+  /* Accent: white. Primary buttons are white pills with dark text; selected and live
+     things get a brighter frosted fill and a soft white glow. */
+  --accent: #fffdfa;
+  --accent-text: #3a3633;
+  --accent-soft: var(--glass-fill-active);
+  --accent-line: rgba(255, 255, 255, 0.55);
+  --accent-glow: rgba(255, 255, 255, 0.28);
+  --glow-white: 0 0 18px rgba(255, 255, 255, 0.22);
   --green: var(--accent);
   --green-text: var(--accent-text);
   --blue: var(--accent);
   --blue-text: var(--accent-text);
 
-  /* Status chips: tinted background, soft text */
-  --chip-good: #6fd39a;
-  --chip-good-bg: rgba(111, 211, 154, 0.12);
-  --chip-ok: #e6d27c;
-  --chip-ok-bg: rgba(230, 210, 124, 0.13);
-  --chip-low: #9aa3b1;
-  --chip-low-bg: rgba(154, 163, 177, 0.12);
-  --chip-accent: var(--accent);
-  --chip-accent-bg: var(--accent-soft);
+  /* Pastel orb glow (Start button, today's dot): soft mint with a hint of pink. */
+  --orb-mint: rgba(168, 246, 206, 0.95);
+  --orb-pink: rgba(255, 184, 216, 0.8);
+  --orb-glow: radial-gradient(circle at 40% 45%, var(--orb-mint), transparent 62%), radial-gradient(circle at 68% 62%, var(--orb-pink), transparent 60%);
 
-  /* Priorities, late items and calendar blocks */
-  --high: #ff6b81;
-  --medium: #ffb547;
-  --low: #7cffb2;
-  --gold: #ffb547;
-  --gold-soft: rgba(255, 181, 71, 0.1);
-  --violet: #c9beff;
-  --violet-soft: rgba(160, 139, 255, 0.13);
-  --violet-line: rgba(160, 139, 255, 0.4);
-  --grid-line: rgba(255, 255, 255, 0.04);
+  /* Status chips: soft frosted chips, low contrast. Positive ones get a faint mint tint. */
+  --chip-good: #dcf7e8;
+  --chip-good-bg: rgba(190, 242, 214, 0.18);
+  --chip-ok: #f4ead8;
+  --chip-ok-bg: rgba(255, 240, 214, 0.14);
+  --chip-low: rgba(255, 255, 255, 0.8);
+  --chip-low-bg: rgba(255, 255, 255, 0.12);
+  --chip-accent: var(--text);
+  --chip-accent-bg: rgba(255, 255, 255, 0.2);
+  --chip-border: rgba(255, 255, 255, 0.16);
 
-  /* Progress bars: white fill on a dark track */
-  --progress-fill: var(--text);
-  --progress-track: var(--tile-bg);
+  /* Priorities, late items and calendar blocks: softened to sit on the warm gradient. */
+  --high: #ffb3bd;
+  --medium: #ffd59a;
+  --low: #bff0d2;
+  --gold: #ffd59a;
+  --gold-soft: rgba(255, 213, 154, 0.12);
+  --violet: #e3dcff;
+  --violet-soft: rgba(214, 204, 255, 0.18);
+  --violet-line: rgba(227, 220, 255, 0.45);
+  --danger-bg: #f3a3ad;
+  --grid-line: rgba(255, 255, 255, 0.08);
 
-  /* Past days: still AA on --day-bg. Upcoming days: a faint teal tint. */
-  --past-text: #7d8592;
-  --past-muted: #6b7380;
-  --past-text-hover: #b8c0cc;
+  /* Progress bars: white fill on a frosted track */
+  --progress-fill: #ffffff;
+  --progress-track: rgba(255, 255, 255, 0.18);
+
+  /* Past days: same box, lower contrast. Upcoming days: a faint white tint. */
+  --past-text: rgba(255, 255, 255, 0.62);
+  --past-muted: rgba(255, 255, 255, 0.55);
+  --past-text-hover: rgba(255, 255, 255, 0.88);
   --past-icon-opacity: 0.55;
   --past-icon-opacity-hover: 0.85;
-  --upcoming-border: rgba(62, 230, 240, 0.14);
-  --upcoming-tint: rgba(62, 230, 240, 0.025);
+  --upcoming-border: rgba(255, 255, 255, 0.26);
+  --upcoming-tint: rgba(255, 255, 255, 0.05);
 
   /* Shape */
-  --radius-lg: 20px;
-  --radius-md: 14px;
-  --radius-sm: 10px;
+  --radius-xl: 28px;
+  --radius-lg: 28px;
+  --radius-day: 22px;
+  --radius-md: 18px;
+  --radius-sm: 12px;
   --radius-pill: 999px;
 
   /* Spacing */
@@ -85,9 +126,8 @@
   --space-4: 1rem;
   --space-5: 1.25rem;
 
-  /* Type */
-  --font-sans: "Space Grotesk", system-ui, sans-serif;
-  /* One family everywhere; numbers that change (timers, dates) get even-width digits. */
+  /* Type: a clean, rounded system stack. Numbers that change get even-width digits. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro Rounded", Inter, system-ui, "Segoe UI", Roboto, sans-serif;
 }
 
 /* Page padding. On iPhones it grows to clear the notch, status bar and home bar
@@ -108,7 +148,6 @@ body {
   margin: 0;
   padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
   font-family: var(--font-sans);
-  background: var(--bg);
   color: var(--text);
 }
 
@@ -645,10 +684,10 @@ body {
 }
 
 .goal-confirm .danger {
-  border: 1px solid var(--high);
+  border: 1px solid var(--danger-bg);
   border-radius: var(--radius-pill);
-  background: var(--high);
-  color: var(--bg);
+  background: var(--danger-bg);
+  color: var(--accent-text);
 }
 
 .goal-meta,
@@ -731,7 +770,7 @@ body {
   border-radius: var(--radius-lg);
   background: var(--card-bg);
   color: var(--text);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-lg);
 }
 
 .modal h2 {
@@ -1096,7 +1135,7 @@ body {
   border: 1px solid var(--border-strong);
   border-radius: 28px;
   background: var(--card-bg);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  box-shadow: var(--shadow-lg);
   animation: settings-in 0.16s ease-out;
   transform-origin: top left;
 }
@@ -1238,8 +1277,8 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #ffffff;
-  transition: left 0.15s;
+  background: var(--accent);
+  transition: left 0.15s, background 0.15s;
 }
 
 .switch.on {
@@ -1278,9 +1317,9 @@ body {
   bottom: 0;
   padding-bottom: var(--safe-bottom);
   border-top: 1px solid var(--border);
-  background: rgba(5, 6, 8, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--glass-fill);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
 }
 
 .bottom-nav-inner {
@@ -1302,7 +1341,7 @@ body {
     padding-bottom: 0;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
-    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6);
+    box-shadow: var(--shadow-lg);
   }
 }
 
@@ -1741,10 +1780,10 @@ body {
 }
 
 .note-confirm .danger {
-  border: 1px solid var(--high);
+  border: 1px solid var(--danger-bg);
   border-radius: var(--radius-pill);
-  background: var(--high);
-  color: var(--bg);
+  background: var(--danger-bg);
+  color: var(--accent-text);
 }
 
 /* "📝 N" on goal chips and finished goals: opens that goal's notes. */
@@ -1811,11 +1850,11 @@ body {
 }
 
 /* ===================== Weekly/OS layer: futuristic look + Day and Gym pages ===================== */
-body {
-  background-color: var(--bg);
-  background-image: radial-gradient(ellipse min(900px, 140vw) 380px at 65% 0, var(--glow), var(--glow-soft) 45%, transparent 75%);
-  background-repeat: no-repeat;
-}
+/* The gradient sits on a fixed layer the size of the screen, so long pages scroll over it
+   instead of stretching it (background-attachment: fixed doesn't work on iOS Safari). */
+html { background-color: var(--bg); }
+body { background: transparent; text-shadow: var(--text-shadow); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; z-index: -1; inset: 0; height: 100lvh; background: var(--bg-gradient); pointer-events: none; }
 .num, .stats, .week-range, .day-number, .cal-event-time, .cal-hour-label, .rest-clock, .rest-preset, .gym-tile-value, .text-input[type="number"] { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
 .accent { color: var(--accent); }
@@ -1878,7 +1917,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Empty states: left-aligned gray text under the title, the same everywhere. */
 .empty-text, .notes-invite, .notes-empty, .gym-week-empty { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.4; text-align: left; opacity: 1; }
 /* Dropdowns: our own small chevron with room on the right, instead of the browser's arrow. */
-select.text-input { appearance: none; -webkit-appearance: none; padding-right: 2.5rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238d96a5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 14px 14px; cursor: pointer; }
+select.text-input { appearance: none; -webkit-appearance: none; padding-right: 2.5rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23f5f3f0' stroke-opacity='0.8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 14px 14px; cursor: pointer; }
 
 /* Status chip: green (good), yellow (ok), gray (low), cyan (accent). */
 .chip { display: inline-flex; align-items: center; padding: 0.12rem 0.42rem; border-radius: 5px; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 500; line-height: 1.3; letter-spacing: 0; text-transform: none; white-space: nowrap; }
@@ -2463,7 +2502,7 @@ summary:active {
   border-radius: var(--radius-md);
   background: var(--card-bg);
   color: var(--text);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-sm);
 }
 .event-alert-text { flex: 1; font-weight: 600; }
 
@@ -2477,10 +2516,10 @@ summary:active {
   --gym-label: var(--muted);
   --gym-faint: var(--faint);
   --gym-number: var(--text);
-  --gym-bar: #2c3039;
-  --gym-bar-text: #c3c9d3;
-  --gym-today: #ffffff;
-  --gym-today-text: #07090c;
+  --gym-bar: var(--progress-track);
+  --gym-bar-text: var(--muted);
+  --gym-today: var(--accent);
+  --gym-today-text: var(--accent-text);
   --gym-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
@@ -2615,3 +2654,297 @@ summary:active {
 @media (prefers-reduced-motion: reduce) {
   .meter span, .progress span { transition: none; }
 }
+
+/* ===================== Calm glass theme =====================
+   Frosted-glass surfaces on the fixed gradient, white primary pills, frosted secondary
+   pills, and soft white glows for selected things. Everything reads from the tokens at
+   the top of this file. Loaded last, so it wins over the older per-component rules. */
+
+/* ---- Glass cards ---- */
+.panel, .card, .gym-week-card, .plan-card, .pick-card, .workout-card, .accomplishments-list,
+.goal-chip, .gym-workout .gym-focus > .panel {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-fill);
+  box-shadow: var(--highlight), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.goal-chip { border-radius: var(--radius-md); }
+.pick-card:hover, .pick-card:focus-visible, .workout-card:hover, .workout-card:focus-visible {
+  border-color: var(--accent-line);
+  background: var(--glass-fill-strong);
+  box-shadow: var(--highlight), var(--shadow-sm), var(--glow-white);
+}
+
+/* Day boxes (and the Day page's task card) hold task popups, which are position: fixed. A
+   backdrop-filter on the box itself would trap those popups inside it, so the blur goes
+   on a layer behind the box's content instead. */
+.day, .panel.day-tasks {
+  position: relative;
+  isolation: isolate;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.day::before, .panel.day-tasks::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  pointer-events: none;
+}
+.day {
+  border-color: var(--glass-border);
+  border-radius: var(--radius-day);
+  background: var(--day-bg);
+  box-shadow: var(--highlight);
+}
+.day.today {
+  border-color: var(--today-border);
+  background: var(--today-bg);
+  box-shadow: var(--highlight), 0 0 0 1px var(--today-border), var(--glow-white);
+}
+.day--upcoming { border-color: var(--upcoming-border); }
+
+/* Lines inside cards */
+.card-title, .gym-week-title, .gym-workout .gym-log-title, .gym-workout .rest-timer h2 { border-bottom-color: var(--glass-border); }
+
+/* ---- Inner tiles: a slightly stronger fill, layered on the card ---- */
+.tile, .gym-tile, .settings-row, .gym-plan-row, .set-row {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--tile-bg);
+}
+.tile, .gym-tile { border-radius: var(--radius-md); }
+.gym-plan-rows { gap: 0.4rem; }
+.gym-plan-row { padding: 0.75rem 0.85rem; border-radius: var(--radius-md); }
+.gym-plan-row:hover { background: var(--glass-fill-hover); }
+.gym-plan-row:hover .gym-plan-row-name { color: var(--text); }
+.set-list { display: flex; flex-direction: column; gap: 0.35rem; }
+.set-row { padding: 0 0.85rem; border-radius: var(--radius-md); }
+.settings-row { border-color: transparent; }
+.settings-row:hover { background: var(--glass-fill-hover); }
+.settings-note { background: var(--tile-bg); }
+.accomplishment:hover, .notes-item:hover, .notes-item[aria-current="true"] { background: var(--tile-bg); }
+
+/* ---- Popups: stronger fill and blur, a soft dim behind ---- */
+.modal-backdrop {
+  background: var(--backdrop);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.modal, .settings-card {
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--glass-popup);
+  box-shadow: var(--highlight), var(--shadow-lg);
+  backdrop-filter: var(--glass-popup-blur);
+  -webkit-backdrop-filter: var(--glass-popup-blur);
+}
+.toast, .event-alert {
+  border: 1px solid var(--glass-border-strong);
+  background: var(--glass-popup);
+  box-shadow: var(--highlight), var(--shadow-sm);
+  backdrop-filter: var(--glass-popup-blur);
+  -webkit-backdrop-filter: var(--glass-popup-blur);
+}
+.event-alert { border-radius: var(--radius-md); }
+
+/* ---- Bottom navigation: a glass bar ---- */
+.bottom-nav {
+  border-top: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  box-shadow: var(--highlight);
+}
+@media (min-width: 701px) {
+  .bottom-nav { border: 1px solid var(--glass-border); border-radius: var(--radius-xl); box-shadow: var(--highlight), var(--shadow-lg); }
+}
+.bottom-nav-item { color: var(--muted); }
+.bottom-nav-item:hover, .bottom-nav-item[aria-current="page"] { color: var(--text); }
+.bottom-nav-item:focus-visible { outline-color: var(--accent); }
+/* The current page: its icon sits in a brighter frosted capsule with a soft white glow. */
+.bottom-nav-item:not(.bottom-nav-session) .bottom-nav-icon {
+  box-sizing: border-box;
+  min-width: 2.75rem;
+  padding: 0 0.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.bottom-nav-item[aria-current="page"] .bottom-nav-icon {
+  border-color: var(--glass-border-strong);
+  background: var(--glass-fill-active);
+  box-shadow: var(--glow-white);
+}
+.bottom-nav-item[aria-current="page"] .icon { color: var(--text); }
+/* Start: a white pill with a pastel orb glowing behind it. End: a frosted pill. */
+.bottom-nav-session .bottom-nav-icon { position: relative; isolation: isolate; }
+.bottom-nav-session .bottom-nav-icon::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 5.5rem;
+  height: 4rem;
+  margin-top: -0.25rem;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--orb-glow);
+  filter: blur(10px);
+  opacity: 1;
+  pointer-events: none;
+}
+.bottom-nav-session-face {
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: 0 4px 14px rgba(48, 38, 34, 0.18);
+}
+.bottom-nav-session.is-active .bottom-nav-session-face {
+  border-color: var(--accent-line);
+  background: var(--glass-fill-active);
+  color: var(--text);
+  box-shadow: var(--glow-white);
+}
+.bottom-nav-session.is-active .bottom-nav-icon::before { opacity: 0.55; }
+
+/* ---- Primary buttons: solid white pills with dark text ---- */
+.primary, .accent-button, .create-goal, .gym-workout .gym-log .accent-button, .gym-workout .rest-actions .accent-button {
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-text);
+  text-shadow: none;
+  box-shadow: 0 6px 18px rgba(48, 38, 34, 0.18), 0 0 18px rgba(255, 255, 255, 0.16);
+}
+.primary:hover:not(:disabled), .accent-button:hover:not(:disabled), .create-goal:hover { background: #ffffff; box-shadow: 0 6px 18px rgba(48, 38, 34, 0.2), 0 0 24px rgba(255, 255, 255, 0.3); }
+.primary:disabled, .accent-button:disabled { opacity: 0.5; box-shadow: none; }
+.pick-card-go { background: var(--accent); color: var(--accent-text); box-shadow: 0 0 16px rgba(255, 255, 255, 0.25); }
+.goal-confirm .danger, .note-confirm .danger { text-shadow: none; }
+
+/* ---- Secondary buttons: frosted glass pills with white text ---- */
+.ghost-button, .square-button, .today-button, .week-nav button, .settings-button, .create-task,
+.gym-tab, .rest-preset, .plan-exercise, .custom-lift, .more-button, .stepper,
+.modal-buttons button:not(.primary):not(.accent-button):not(.delete-button):not(.ghost-button),
+.items-editor > button, .goal-confirm-buttons button:not(.danger),
+.note-buttons button:not(.primary):not(.danger), .note-confirm button:not(.danger),
+.notes-page.phone .notes-list .notes-item, .notes-page.phone .notes-finished-toggle {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  color: var(--text);
+}
+.ghost-button, .square-button, .today-button, .week-nav button, .settings-button, .create-task, .gym-tab,
+.notes-page.phone .notes-list .notes-item, .notes-page.phone .notes-finished-toggle {
+  border-radius: var(--radius-pill);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+}
+.square-button.small { border-color: transparent; background: transparent; color: var(--muted); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.rest-length-row .square-button.small { border-color: var(--glass-border); background: var(--glass-fill); color: var(--text); }
+.plan-exercise { border-radius: var(--radius-md); }
+.items-editor > button { border-style: dashed; color: var(--muted); }
+.gym-tab, .rest-preset { color: var(--muted); }
+.ghost-button:hover, .square-button:hover, .today-button:hover, .week-nav button:hover, .settings-button:hover,
+.create-task:hover, .gym-tab:hover, .rest-preset:hover, .plan-exercise:hover, .more-button:hover,
+.modal-buttons button:not(.primary):not(.accent-button):not(.delete-button):not(.ghost-button):hover,
+.items-editor > button:hover, .goal-confirm-buttons button:not(.danger):hover,
+.note-buttons button:not(.primary):not(.danger):hover, .note-confirm button:not(.danger):hover {
+  border-color: var(--glass-border-strong);
+  background: var(--glass-fill-hover);
+  color: var(--text);
+}
+.settings-button[aria-expanded="true"] { border-color: var(--accent-line); background: var(--glass-fill-active); color: var(--text); box-shadow: var(--glow-white); }
+.square-button.small:hover { background: var(--glass-fill); color: var(--text); }
+
+/* ---- Selected states: a brighter frosted fill and a soft white glow ---- */
+.gym-tab[aria-selected="true"], .rest-preset.selected, .gym-workout .rest-preset.selected,
+.plan-chip[aria-pressed="true"], .plan-starters .rest-preset[aria-pressed="true"],
+.plan-exercise[aria-pressed="true"], .plan-other[aria-expanded="true"],
+.notes-page.phone .notes-item[aria-current="true"] {
+  border-color: var(--accent-line);
+  background: var(--glass-fill-active);
+  color: var(--text);
+  box-shadow: var(--glow-white);
+}
+.notes-item[aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* Soft hovers on rows and the calendar grid */
+.task:hover, .day-open:hover, .cal-hour:hover { background: rgba(255, 255, 255, 0.08); }
+.day-open:hover .day-open-arrow, .fold-button:hover, .strength-goals-toggle:hover .strength-goals-title { color: var(--text); }
+.cal-ghost { border-color: var(--accent-line); background: rgba(255, 255, 255, 0.12); color: var(--text); }
+.cal-event { border-radius: var(--radius-sm); }
+.more-button { border-radius: var(--radius-pill); color: var(--text); }
+
+/* ---- Status chips: soft frosted chips ---- */
+.chip, .today-tag, .pr-tag, .plan-tag, .accomplishment-date, .settings-time, .overdue-tag {
+  padding: 0.14rem 0.55rem;
+  border: 1px solid var(--chip-border);
+  border-radius: var(--radius-pill);
+  text-shadow: none;
+}
+
+/* ---- Inputs, dropdowns, checkboxes and toggles ---- */
+.text-input, .note-box textarea, .note-edit textarea,
+.modal input:not([type="checkbox"]):not([type="radio"]):not(.text-input),
+.modal select:not(.text-input), .modal textarea:not(.text-input),
+.gym-workout .gym-log .text-input {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background-color: var(--field-bg);
+  color: var(--text);
+}
+.text-input::placeholder, textarea::placeholder, input::placeholder { color: rgba(255, 255, 255, 0.55); }
+.text-input:focus, .note-box textarea:focus, .note-edit textarea:focus,
+.modal input:not([type="checkbox"]):not([type="radio"]):focus, .modal select:focus, .modal textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
+}
+/* The open dropdown list is drawn by the browser: give it a solid warm background. */
+select option, select optgroup { background-color: var(--bg-bottom); color: var(--text); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline-color: var(--accent); }
+.check-box-face { border-color: var(--control-border); background: rgba(255, 255, 255, 0.06); }
+.check-box input:checked + .check-box-face { border-color: var(--accent); background: var(--accent); color: var(--accent-text); box-shadow: 0 0 12px rgba(255, 255, 255, 0.35); }
+.switch { border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.2); }
+.switch-knob { top: 2px; left: 2px; box-shadow: 0 1px 3px rgba(48, 38, 34, 0.25); }
+.switch.on { border-color: var(--accent); background: var(--accent); box-shadow: var(--glow-white); }
+.switch.on .switch-knob { left: 16px; background: var(--accent-text); }
+
+/* ---- Progress bars: a frosted track with a white fill ---- */
+.meter, .progress, .stats-meter, .notes-progress-bar, .rest-meter, .gym-workout .rest-meter { background: var(--progress-track); }
+.meter span, .progress span, .stats-meter span, .notes-progress-bar span, .rest-meter span { background: var(--progress-fill); box-shadow: 0 0 8px rgba(255, 255, 255, 0.45); }
+
+/* ---- Gym ---- */
+.rest-timer.is-running .rest-clock, .gym-workout .rest-timer.is-running .rest-clock { color: var(--text); text-shadow: 0 0 22px rgba(255, 255, 255, 0.45); }
+.gym-workout .rest-timer.is-done .rest-clock, .rest-timer.is-done .rest-clock { color: var(--text); }
+.gym-workout .rest-actions .ghost-button { border-color: var(--glass-border); border-radius: var(--radius-pill); }
+.gym-tabs-add { box-shadow: 0 4px 14px rgba(48, 38, 34, 0.16), 0 0 14px rgba(255, 255, 255, 0.16); }
+/* This week's day dots: trained days are white with a dark letter; today glows pastel. */
+.gym-dot { border-color: rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.06); color: var(--accent-text); text-shadow: none; }
+.gym-dot-col.is-trained .gym-dot { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.3); }
+.gym-dot-col.is-today .gym-dot {
+  outline: 1.5px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+  box-shadow: 0 0 10px 3px var(--orb-mint), 0 0 22px 8px var(--orb-pink);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* ---- Browsers without backdrop-filter: solid, semi-opaque taupe surfaces ---- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-fill: var(--glass-fallback);
+    --glass-fill-strong: rgba(122, 111, 106, 0.92);
+    --glass-fill-hover: rgba(128, 117, 112, 0.94);
+    --day-bg: var(--glass-fallback);
+    --today-bg: rgba(124, 113, 108, 0.94);
+    --glass-popup: var(--glass-fallback-popup);
+    --backdrop: rgba(52, 44, 40, 0.55);
+  }
+}
+.day--upcoming { background: linear-gradient(180deg, var(--upcoming-tint), transparent 55%), var(--day-bg); }
+.gym-tile-label { letter-spacing: 0.03em; }
+@media (max-width: 430px) { .gym-tile-value { font-size: 1.2rem; } .gym-tile-label { font-size: 0.58rem; letter-spacing: 0.02em; } }

@@ -3,7 +3,8 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 const BASE = "/weekly-to-do/";
-const DARK_BG = "#050608"; // --bg in App.css (the app is dark only)
+const THEME_TOP = "#868d95"; // --bg-top in App.css: the status bar matches the top of the gradient
+const THEME_BG = "#7a7370"; // --bg in App.css: the launch screen behind the gradient
 
 export default defineConfig({
   plugins: [
@@ -19,8 +20,8 @@ export default defineConfig({
         display: "standalone",
         start_url: BASE,
         scope: BASE,
-        theme_color: DARK_BG,
-        background_color: DARK_BG,
+        theme_color: THEME_TOP,
+        background_color: THEME_BG,
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },
