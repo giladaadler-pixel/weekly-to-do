@@ -16,8 +16,9 @@
   --bg: #7a7370;
   --bg-gradient: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bottom) 100%);
   /* Experiment: one solid warm taupe instead of the gradient. To switch back, point
-     body::before at var(--bg-gradient) again (--bg-gradient is kept, unused). */
-  --bg-solid: var(--bg-bottom);
+     body::before at var(--bg-gradient) again (--bg-gradient is kept, unused).
+     Lighter taupe: the gradient's middle stop (was var(--bg-bottom), the darker taupe). */
+  --bg-solid: var(--bg-mid);
 
   /* Frosted glass: a light fill, a blur of what's behind, a thin light border. */
   --glass-fill: rgba(255, 255, 255, 0.1);

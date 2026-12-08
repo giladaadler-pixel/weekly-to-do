@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 const BASE = "/weekly-to-do/";
-const THEME_TOP = "#6b5d56"; // Experiment: --bg-solid (was #868d95, --bg-top, the top of the gradient)
+const THEME_TOP = "#7f7978"; // Experiment: --bg-solid = --bg-mid (gradient was #868d95, --bg-top; darker taupe was #6b5d56)
 const THEME_BG = "#7a7370"; // --bg in App.css: the launch screen behind the gradient
 
 export default defineConfig({
