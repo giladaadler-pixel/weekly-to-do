@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./Icons.jsx";
-import ConfirmDialog from "./ConfirmDialog.jsx";
+import { HoldFill, HoldHint, useHold } from "./HoldButton.jsx";
 
 const INITIAL = "G";
 const ZOOM_MS = 300;
@@ -33,12 +33,12 @@ function Avatar({ photo, className }) {
 // The profile button in the top-right corner of every page (mirrors the settings gear), and
 // the full-screen view it opens: the photo grows out of the button into a big circle, with
 // a pencil on its edge and Change photo / Remove photo underneath. Closes with a tap outside
-// the circle, Escape, or a swipe down, shrinking back into the button.
+// the circle, Escape, or a swipe down, shrinking back into the button. Remove photo is
+// press and hold (its round icon fills; a tap says "Hold to delete").
 // onPick(file) gets the picked image. onRemove() removes the photo.
 export default function ProfileButton({ photo, onPick, onRemove }) {
   // "closed" | "open" | "closing"
   const [view, setView] = useState("closed");
-  const [confirming, setConfirming] = useState(false);
   const button = useRef(null);
   const overlay = useRef(null);
   const big = useRef(null);
@@ -46,7 +46,7 @@ export default function ProfileButton({ photo, onPick, onRemove }) {
   const changeButton = useRef(null);
   const drag = useRef(null);
   const open = view !== "closed";
-  const cancelRemove = useCallback(() => setConfirming(false), []);
+  const removeHold = useHold({ duration: 800, onConfirm: confirmRemove });
 
   // Where the big circle must move and how much it must shrink to sit on the small button.
   function toButton() {
@@ -71,11 +71,11 @@ export default function ProfileButton({ photo, onPick, onRemove }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view === "open"]);
 
-  // Escape closes (but not while "Remove profile photo?" is up: that Escape is its own).
+  // Escape closes.
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => {
-      if (event.key === "Escape" && !confirming) close();
+      if (event.key === "Escape") close();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -109,7 +109,7 @@ export default function ProfileButton({ photo, onPick, onRemove }) {
   // Swipe down (touch): the circle follows the finger and the backdrop fades; far enough
   // and it closes, otherwise it springs back.
   function onTouchStart(event) {
-    if (confirming || event.touches.length !== 1) return;
+    if (removeHold.holding || event.touches.length !== 1) return;
     drag.current = { y: event.touches[0].clientY, dy: 0 };
   }
   function onTouchMove(event) {
@@ -145,7 +145,6 @@ export default function ProfileButton({ photo, onPick, onRemove }) {
   }
 
   function confirmRemove() {
-    setConfirming(false);
     onRemove();
     changeButton.current?.focus({ preventScroll: true });
   }
@@ -194,25 +193,19 @@ export default function ProfileButton({ photo, onPick, onRemove }) {
                 <span className="profile-action-label">Change photo</span>
               </button>
               {photo && (
-                <button type="button" className="profile-action" onClick={() => setConfirming(true)}>
+                <button type="button" className="profile-action hold-target" {...removeHold.props}>
                   <span className="profile-action-icon">
+                    <HoldFill />
                     <Icon name="trash" size={22} />
                   </span>
                   <span className="profile-action-label">Remove photo</span>
+                  <HoldHint shown={removeHold.hint}>Hold to delete</HoldHint>
                 </button>
               )}
             </div>
           </div>,
           document.body
         )}
-      {confirming && (
-        <ConfirmDialog
-          title="Remove profile photo?"
-          confirmLabel="Remove"
-          onConfirm={confirmRemove}
-          onCancel={cancelRemove}
-        />
-      )}
     </>
   );
 }

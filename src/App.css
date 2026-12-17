@@ -3196,3 +3196,280 @@ body:has(.profile-overlay) .toast { bottom: calc(var(--safe-bottom) + 9.5rem); }
 .plan-goal.is-open .plan-goal-toggle { border-style: solid; color: var(--muted); }
 .plan-goal-fields { display: flex; flex-direction: column; gap: 0.75rem; }
 .plan-goal-fields .text-input { width: 100%; }
+
+/* ===================== Micro-interactions =====================
+   Shared timings and easings (motion.js reads them too). Everything below moves with
+   transform and opacity only; under reduced motion each one becomes a quick fade or an
+   instant change (see the block at the end). */
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 260ms;
+  --motion-slow: 400ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* How fast a hold-to-confirm fill drains back when let go early. */
+  --hold-drain: 220ms;
+  --hold-fill: rgba(243, 163, 173, 0.5);
+}
+
+/* ---- 1. Rest timer: the button is the progress bar ---- */
+.rest-timer .rest-actions .accent-button.rest-pill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--glass-border-strong);
+  background: var(--glass-fill-active);
+  color: var(--text);
+}
+/* The solid white face of "Start rest"; it fades away as the pill becomes the countdown. */
+.rest-pill::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--ease-out);
+}
+.rest-timer .rest-actions .accent-button.rest-pill.is-idle,
+.rest-timer .rest-actions .accent-button.rest-pill.is-done { color: var(--accent-text); }
+.rest-pill.is-idle::before, .rest-pill.is-done::before { opacity: 1; }
+.rest-pill-track {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.rest-pill-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.38);
+  transform: scaleX(var(--pct, 0));
+  transform-origin: left center;
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--ease-out);
+}
+.rest-pill.is-running .rest-pill-fill,
+.rest-pill.is-paused .rest-pill-fill { opacity: 1; }
+.rest-pill.is-running .rest-pill-fill { animation-name: rest-sweep; animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes rest-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.rest-pill-text { position: relative; display: inline-flex; align-items: baseline; justify-content: center; gap: 0.5rem; }
+.rest-pill-action { font-size: 0.8rem; font-weight: 500; opacity: 0.8; }
+.rest-pill-time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rest-pill.is-done { animation: rest-pulse var(--motion-slow) var(--ease-spring) 2; }
+@keyframes rest-pulse { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.05); } }
+
+/* ---- 2. Hold to confirm ---- */
+.hold-button, .hold-target {
+  position: relative;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.hold-fill-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--hold-fill);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--hold-drain) var(--ease-out);
+}
+[data-holding] .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms, 800ms) linear; }
+.hold-label { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.profile-action-icon { position: relative; }
+.profile-action-icon .icon { position: relative; }
+
+/* The ring around the End button: two halves that rotate in turn (transform only). */
+.bottom-nav-session-face { position: relative; }
+.bottom-nav-session-face .icon { position: relative; }
+.hold-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3.75rem;
+  height: 3.75rem;
+  margin: -1.875rem 0 0 -1.875rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--hold-drain);
+}
+[data-holding] .hold-ring { opacity: 1; transition: opacity var(--motion-fast); }
+.hold-ring-half { position: absolute; inset: 0; }
+.hold-ring-right { clip-path: inset(0 0 0 50%); }
+.hold-ring-left { clip-path: inset(0 50% 0 0); }
+.hold-ring-arc {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.5));
+}
+.hold-ring-right .hold-ring-arc { clip-path: inset(0 50% 0 0); transition: transform calc(var(--hold-drain) / 2) var(--ease-out) calc(var(--hold-drain) / 2); }
+.hold-ring-left .hold-ring-arc { clip-path: inset(0 0 0 50%); transition: transform calc(var(--hold-drain) / 2) var(--ease-out); }
+[data-holding] .hold-ring-right .hold-ring-arc { transform: rotate(180deg); transition: transform calc(var(--hold-ms, 1000ms) / 2) linear; }
+[data-holding] .hold-ring-left .hold-ring-arc { transform: rotate(180deg); transition: transform calc(var(--hold-ms, 1000ms) / 2) linear calc(var(--hold-ms, 1000ms) / 2); }
+
+/* "Hold to delete" / "Hold to end": a small bubble above the button after a tap. */
+.hold-hint {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  padding: 0.32rem 0.7rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-fallback-popup);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
+}
+.hold-hint.is-shown { opacity: 1; transform: translate(-50%, 0); }
+/* Small buttons at the right edge of a row: the bubble lines up with their right side. */
+.square-button .hold-hint { left: auto; right: -0.25rem; transform: translateY(4px); }
+.square-button .hold-hint.is-shown { transform: none; }
+.bottom-nav-session .hold-hint { bottom: calc(100% + 0.6rem); }
+
+/* ---- 3. Success check on buttons ---- */
+.success-swap { display: inline-grid; place-items: center; }
+.settings-row .success-swap { justify-items: start; }
+.success-swap > span { grid-area: 1 / 1; transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-base) var(--ease-out); }
+.success-done { display: inline-flex; align-items: center; gap: 0.35rem; opacity: 0; transform: translateY(6px); }
+.is-success .success-normal { opacity: 0; transform: translateY(-6px); }
+.is-success .success-done { opacity: 1; transform: none; }
+/* The check wipes in from the left: the outer box slides right while the icon slides back. */
+.success-check { display: inline-flex; overflow: hidden; transform: translateX(-100%); }
+.success-check-inner { display: inline-flex; transform: translateX(100%); }
+.is-success .success-check, .is-success .success-check-inner { transform: none; transition: transform var(--motion-slow) var(--ease-out) 60ms; }
+
+/* ---- 4. Sliding tab highlight ---- */
+.has-glider { position: relative; }
+.glider {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition: opacity var(--motion-fast);
+}
+.gym-tabs-glider { border: 1px solid var(--accent-line); background: var(--glass-fill-active); box-shadow: var(--glow-white); }
+.gym-tabs.has-glider .gym-tab { position: relative; z-index: 1; }
+.gym-tabs.has-glider .gym-tab[aria-selected="true"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.bottom-nav-glider { border: 1px solid var(--glass-border-strong); background: var(--glass-fill-active); box-shadow: var(--glow-white); }
+.bottom-nav-inner.has-glider .bottom-nav-item { position: relative; z-index: 1; }
+.bottom-nav-inner.has-glider .bottom-nav-item[aria-current="page"] .bottom-nav-icon {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ---- 5. History card grows into the detail view (View Transitions) ---- */
+::view-transition-group(workout-morph) { animation-duration: var(--motion-slow); animation-timing-function: var(--ease-out); }
+::view-transition-old(workout-morph),
+::view-transition-new(workout-morph) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  animation-duration: var(--motion-base);
+}
+
+/* ---- 6. Shake on error, and a soft red border until fixed ---- */
+.fx-shake { animation: fx-shake 300ms var(--ease-out); }
+@keyframes fx-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+.text-input[aria-invalid="true"],
+.modal .text-input[aria-invalid="true"],
+.gym-workout .gym-log .text-input[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--high) 80%, transparent);
+  background-color: color-mix(in srgb, var(--high) 14%, var(--field-bg));
+}
+/* Save that can't save yet: looks off, but a tap still reaches the form (to shake). */
+.primary.is-off { opacity: 0.5; box-shadow: none; cursor: default; }
+
+/* ---- 7. PR pop ---- */
+.pr-chip { vertical-align: 0.05em; }
+.fx-pop { animation: fx-pop var(--motion-slow) var(--ease-spring); }
+@keyframes fx-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.4); }
+  75% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+.fx-pr-particle {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+  animation: fx-spark 600ms var(--ease-out) forwards;
+}
+
+/* ---- 8. Bouncy toggle: slides with a springy landing, squashes on the way ---- */
+.switch-knob,
+.switch.on .switch-knob {
+  left: 2px;
+  transition: transform var(--motion-slow) var(--ease-spring), background var(--motion-fast);
+}
+.switch.on .switch-knob { transform: translateX(14px); }
+.switch-knob.is-squashing { animation: knob-squash var(--motion-slow) var(--ease-out); }
+@keyframes knob-squash {
+  0% { scale: 1; }
+  30% { scale: 1.35 0.8; }
+  65% { scale: 0.92 1.08; }
+  100% { scale: 1; }
+}
+
+/* ---- 9. Settings box: grows from the gear (motion in SettingsMenu.jsx) ---- */
+.settings-card { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-pill.is-running .rest-pill-fill { animation: none; }
+  .rest-pill.is-done { animation: none; }
+  .hold-fill { transform: none; opacity: 0; transition: opacity var(--motion-fast); }
+  [data-holding] .hold-fill { transform: none; opacity: 1; transition: opacity var(--hold-ms, 800ms) linear; }
+  .hold-ring-arc,
+  [data-holding] .hold-ring-right .hold-ring-arc,
+  [data-holding] .hold-ring-left .hold-ring-arc { transform: rotate(180deg); transition: none; }
+  [data-holding] .hold-ring { transition: opacity var(--hold-ms, 1000ms) linear; }
+  .hold-hint, .hold-hint.is-shown { transition: opacity var(--motion-fast); }
+  .glider { transition: none; }
+  .switch-knob, .switch.on .switch-knob { transition: none; }
+  .switch-knob.is-squashing, .fx-shake, .fx-pop { animation: none; }
+  .success-swap > span, .success-check, .success-check-inner,
+  .is-success .success-check, .is-success .success-check-inner { transform: none; transition: opacity var(--motion-fast); }
+  ::view-transition-group(*) { animation: none; }
+  ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--motion-fast); }
+}

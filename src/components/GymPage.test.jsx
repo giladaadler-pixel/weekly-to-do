@@ -5,6 +5,7 @@ import GymPage from "./GymPage.jsx";
 import RestTimer from "./RestTimer.jsx";
 import { IDLE_SESSION, startSession, startTimer } from "../lib/restTimer.js";
 import { TAB_KEY } from "./GymTabs.jsx";
+import { hold, tap } from "../test/hold.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,6 +20,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
 });
@@ -146,6 +148,33 @@ describe("GymPage", () => {
     });
   }
 
+  it("a new best gets a PR chip in the note; a failed log shakes and marks the fields", () => {
+    gymActions.addLog.mockClear();
+    const logs = [{ id: "a", date: "2026-10-27", lift: "Squat", weight: 185, reps: 5 }];
+    renderGym(IDLE_SESSION, timerActions(), { ...gym, logs });
+    chooseLift("Squat");
+    const inputs = () => container.querySelectorAll(".gym-log input[type=number]");
+    typeInto(inputs()[0], "205");
+    typeInto(inputs()[1], "3");
+    act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
+    const note = container.querySelector(".gym-log [role=status]");
+    expect(note.querySelector(".pr-chip").textContent).toBe("PR");
+    expect(note.textContent).toContain("New PR — Squat 205 lbs");
+    // Not a PR: no chip.
+    typeInto(inputs()[0], "100");
+    typeInto(inputs()[1], "3");
+    act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
+    expect(note.querySelector(".pr-chip")).toBe(null);
+    // The save is refused: both boxes shake and turn red until changed.
+    gymActions.addLog.mockReturnValueOnce(false);
+    typeInto(inputs()[0], "100");
+    typeInto(inputs()[1], "3");
+    act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
+    expect(gymActions.addLog).toHaveBeenCalledTimes(3);
+    expect(inputs()[1].classList.contains("fx-shake")).toBe(true);
+    expect(note.textContent).toContain("Enter a weight and reps first.");
+  });
+
   it("logging a set starts the rest timer, even with no session", () => {
     const actions = renderGym();
     chooseLift("Squat");
@@ -178,12 +207,18 @@ describe("GymPage", () => {
     expect(reveal().hasAttribute("inert")).toBe(false);
     typeInto(container.querySelectorAll(".gym-log input[type=number]")[0], "185");
     typeInto(container.querySelectorAll(".gym-log input[type=number]")[1], "5");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     act(() => container.querySelector(".log-form").dispatchEvent(new Event("submit", { bubbles: true })));
     expect(gymActions.addLog).toHaveBeenCalledWith({ lift: "Squat", weight: "185", reps: "5" });
-    // Still open, same lift; weight and reps cleared as before, so Log set hides again.
+    // Still open, same lift; weight and reps cleared as before. Log set shows "✓ Logged"
+    // for a moment, then hides again.
     expect(liftSelect().value).toBe("Squat");
     expect(reveal().className).toContain("is-open");
     expect(container.querySelectorAll(".gym-log input[type=number]")[0].value).toBe("");
+    expect(buttonReveal().querySelector(".success-swap").className).toContain("is-success");
+    expect(buttonReveal().className).toContain("is-open");
+    act(() => vi.advanceTimersByTime(900));
+    vi.useRealTimers();
     expect(buttonReveal().className).not.toContain("is-open");
     chooseLift("Deadlift");
     expect(reveal().className).toContain("is-open");
@@ -349,14 +384,16 @@ describe("Strength goals on the Plans tab", () => {
     expect(button("+ Add goal")).toBeTruthy();
   });
 
-  it("asks before deleting a goal", () => {
+  it("deletes a goal only when its trash is pressed and held", () => {
+    gymActions.removeLift.mockClear();
     renderGym();
-    act(() => container.querySelector('[aria-label="Delete goal Bench press 225 lbs"]').click());
-    expect(container.querySelector(".confirm-dialog").textContent).toContain("Delete this goal?");
-    act(() => button("Cancel").click());
+    const trash = () => container.querySelector('[aria-label="Delete goal Bench press 225 lbs"]');
+    tap(trash());
+    expect(trash().querySelector(".hold-hint").className).toContain("is-shown");
+    expect(trash().querySelector(".hold-hint").textContent).toBe("Hold to delete");
+    hold(trash(), 500);
     expect(gymActions.removeLift).not.toHaveBeenCalled();
-    act(() => container.querySelector('[aria-label="Delete goal Bench press 225 lbs"]').click());
-    act(() => [...container.querySelectorAll(".confirm-dialog button")].find((b) => b.textContent === "Delete").click());
+    hold(trash(), 800);
     expect(gymActions.removeLift).toHaveBeenCalledWith("g1");
   });
 
@@ -365,16 +402,22 @@ describe("Strength goals on the Plans tab", () => {
     act(() => button("+ Add goal").click());
     const select = sheet().querySelector("select");
     expect([...select.options].map((o) => o.textContent)).toContain("Hip thrust");
-    expect(save().disabled).toBe(true);
+    expect(save().getAttribute("aria-disabled")).toBe("true");
+    // Saving now shakes what's missing and marks it, without saving.
+    act(() => sheet().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(gymActions.addLift).not.toHaveBeenCalled();
+    expect(select.getAttribute("aria-invalid")).toBe("true");
+    expect(sheet().querySelector('input[type="number"]').getAttribute("aria-invalid")).toBe("true");
     act(() => {
       select.value = "Hip thrust";
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
+    expect(select.hasAttribute("aria-invalid")).toBe(false);
     typeInto(sheet().querySelector('input[type="number"]'), "0");
-    expect(save().disabled).toBe(true);
+    expect(save().getAttribute("aria-disabled")).toBe("true");
     typeInto(sheet().querySelector('input[type="number"]'), "185");
     typeInto(sheet().querySelector('input[type="date"]'), "2027-01-31");
-    expect(save().disabled).toBe(false);
+    expect(save().hasAttribute("aria-disabled")).toBe(false);
     act(() => sheet().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     expect(gymActions.addLift).toHaveBeenCalledWith({ lift: "Hip thrust", target: "185", due: "2027-01-31" });
     expect(sheet()).toBe(null);
@@ -410,8 +453,12 @@ describe("Log set appears once weight and reps are filled", () => {
     typeInto(numberInputs()[1], "");
     expect(button.className).not.toContain("is-open");
     typeInto(numberInputs()[1], "5");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     submit();
     expect(gymActions.addLog).toHaveBeenCalledWith({ lift: "Squat", weight: "185", reps: "5" });
+    // "✓ Logged" for a moment, then it hides (reps cleared).
+    expect(button.textContent).toContain("Logged");
+    act(() => vi.advanceTimersByTime(900));
     expect(button.className).not.toContain("is-open");
   });
 
@@ -443,8 +490,10 @@ describe("Log set appears once weight and reps are filled", () => {
     expect(button.className).not.toContain("is-open");
     typeInto(numberInputs()[1], "5");
     expect(button.className).toContain("is-open");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     submit();
     expect(numberInputs()[0].value).toBe("150");
+    act(() => vi.advanceTimersByTime(900));
     expect(button.className).not.toContain("is-open");
   });
 });
@@ -459,7 +508,11 @@ describe("RestTimer compact (Week page)", () => {
       ),
     );
     expect(container.querySelector(".rest-clock").textContent).toBe("0:42");
-    act(() => button("Pause").click());
+    const pill = container.querySelector(".rest-pill");
+    expect(pill.getAttribute("aria-label")).toBe("Pause rest, 0:42 left");
+    expect(pill.textContent).toBe("Pause0:42");
+    expect(container.querySelector(".rest-meter")).toBe(null);
+    act(() => pill.click());
     expect(actions.pause).toHaveBeenCalled();
     act(() => button("Open gym").click());
     expect(onOpenGym).toHaveBeenCalled();
@@ -707,14 +760,18 @@ describe("Choose your workout: plans", () => {
     expect(gymActions.savePlan.mock.calls[0][0].exercises).toEqual(push.exercises);
   });
 
-  it("deletes a plan only after confirming", () => {
+  it("deletes a plan only when Delete plan is pressed and held", () => {
+    gymActions.deletePlan.mockClear();
     openPlans({ ...gym, plans: [push] });
     addEdit("Edit Push day");
-    act(() => sheetButton("Delete plan").click());
-    expect(sheet().textContent).toContain("Delete Push day? Your logged sets stay.");
+    const del = () => sheet().querySelector(".delete-button");
+    expect(del().getAttribute("aria-label")).toBe("Delete plan Push day. Your logged sets stay.");
+    tap(del());
+    expect(del().querySelector(".hold-hint").className).toContain("is-shown");
     expect(gymActions.deletePlan).not.toHaveBeenCalled();
-    act(() => sheetButton("Delete").click());
+    hold(del(), 800);
     expect(gymActions.deletePlan).toHaveBeenCalledWith("p1");
+    expect(sheet()).toBe(null);
   });
 
   it("closes the sheet on Escape without saving", () => {
@@ -817,9 +874,9 @@ describe("Plans tab", () => {
     act(() => card.querySelector(".plan-card-edit").click());
     expect(actions.startSession).not.toHaveBeenCalled();
     expect(sheet().getAttribute("aria-label")).toBe("Edit Push day");
-    act(() => sheetButton("Delete plan").click());
+    tap(sheet().querySelector(".delete-button"));
     expect(gymActions.deletePlan).not.toHaveBeenCalled();
-    act(() => sheetButton("Delete").click());
+    hold(sheet().querySelector(".delete-button"), 800);
     expect(gymActions.deletePlan).toHaveBeenCalledWith("p1");
   });
 

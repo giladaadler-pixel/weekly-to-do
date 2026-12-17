@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { bestWeight, lastWeight, setNumber, setsToday } from "../lib/gym.js";
 import GymWeek from "./GymWeek.jsx";
 import RestTimer from "./RestTimer.jsx";
 import Reveal from "./Reveal.jsx";
 import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
+import SuccessLabel, { useSuccess } from "./Success.jsx";
+import { prPop, shake } from "../lib/motion.js";
 
 // Picked instead of a plan exercise to show the Lift dropdown.
 const OTHER_EXERCISE = "__other_exercise__";
@@ -14,6 +16,7 @@ const OTHER_EXERCISE = "__other_exercise__";
 // in plan order, each with today's set count, and the weight starts at the last one logged.
 // Logging a set always starts the rest timer. Without a plan exercise, the Lift dropdown
 // starts on "Choose a lift" and the rest of the form slides in once a lift is chosen.
+// After logging, Log set shows "✓ Logged" for a moment; a new best also pops a "PR" chip.
 export default function GymWorkout({ gym, todayIso, options, plan, gymActions, gymSession }) {
   const { logs } = gym;
   const planExercises = plan?.exercises.length ? plan.exercises : null;
@@ -26,6 +29,13 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
   const [weight, setWeight] = useState(() => (picked ? String(lastWeight(logs, picked) ?? "") : ""));
   const [reps, setReps] = useState("");
   const [message, setMessage] = useState("");
+  // A new best for the lift just logged: the note gets a "PR" chip that pops once.
+  const [pr, setPr] = useState(null);
+  const prChip = useRef(null);
+  // Log set turns into "✓ Logged" for a moment (it still logs the next set).
+  const logged = useSuccess(900);
+  // Log set failed: the fields get the red border until they change.
+  const [badFields, setBadFields] = useState(false);
   const usingPlan = Boolean(planExercises) && picked !== OTHER_EXERCISE;
   // Two steps: Weight and Reps slide in once there's a lift to log (always with a plan
   // exercise picked) and stay open after logging and when switching lifts; then Log set and
@@ -50,17 +60,26 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
     const ok = gymActions.addLog({ lift, weight, reps, ...(plan && { planId: plan.id, planName: plan.name }) });
     if (!ok) {
       setMessage("Enter a weight and reps first.");
+      setPr(null);
+      setBadFields(true);
+      shake([...e.currentTarget.querySelectorAll(".stepper-row input")]);
       return;
     }
-    setMessage(
-      Number(weight) > before ? `New PR — ${lift} ${Number(weight)} lbs` : `Logged ${lift} ${weight} × ${reps}`,
-    );
+    const isPr = Number(weight) > before;
+    setMessage(isPr ? `New PR — ${lift} ${Number(weight)} lbs` : `Logged ${lift} ${weight} × ${reps}`);
+    setPr(isPr ? Date.now() : null);
+    logged.flash();
     // With a plan the weight stays as the last one logged; otherwise the form clears.
     if (!usingPlan) setWeight("");
     setReps("");
     if (!usingPlan && logLift.choice === OTHER) logLift.pick(lift);
     gymSession?.actions.afterSet?.();
   }
+
+  // Pop the chip once per new PR (never on first paint: pr starts null).
+  useEffect(() => {
+    if (pr) prPop(prChip.current);
+  }, [pr]);
 
   return (
     <div className="gym-workout">
@@ -104,7 +123,11 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
                   inputMode="decimal"
                   min="0"
                   value={weight}
-                  onChange={(e) => setWeight(e.target.value)}
+                  aria-invalid={(badFields && setNumber(weight) === null) || undefined}
+                  onChange={(e) => {
+                    setWeight(e.target.value);
+                    setBadFields(false);
+                  }}
                 />
               </label>
               <label className="form-field">
@@ -115,15 +138,27 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
                   inputMode="numeric"
                   min="0"
                   value={reps}
-                  onChange={(e) => setReps(e.target.value)}
+                  aria-invalid={(badFields && setNumber(reps) === null) || undefined}
+                  onChange={(e) => {
+                    setReps(e.target.value);
+                    setBadFields(false);
+                  }}
                 />
               </label>
             </div>
-            <Reveal open={ready}>
-              <button className="accent-button" type="submit">
-                Log set
+            {/* Stays open while "✓ Logged" shows, even though reps just cleared. */}
+            <Reveal open={ready || logged.shown}>
+              <button className="accent-button log-set-button" type="submit">
+                <SuccessLabel shown={logged.shown} run={logged.run} label="Log set" done="Logged" />
               </button>
               <p className="muted small-text" role="status">
+                {pr && (
+                  <>
+                    <span key={pr} ref={prChip} className="chip chip--good pr-chip">
+                      PR
+                    </span>{" "}
+                  </>
+                )}
                 {message || "Sets are saved to today and start the rest timer."}
               </p>
             </Reveal>

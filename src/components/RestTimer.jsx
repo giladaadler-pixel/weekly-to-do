@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { REST_PRESETS, MIN_REST, MAX_REST, formatClock, isRunning, isPaused } from "../lib/restTimer.js";
 
 // Rest timer between sets. Full size on the Gym page; `compact` is the strip shown on
@@ -11,13 +12,38 @@ export default function RestTimer({ session, left, actions, compact = false, onO
   const pct = running || paused ? Math.round(((session.duration - left) / session.duration) * 100) : done ? 100 : 0;
   const state = running ? "running" : paused ? "paused" : done ? "done" : "idle";
 
-  const mainButton = running ? (
-    <button type="button" className="accent-button" onClick={actions.pause}>
-      Pause
-    </button>
-  ) : (
-    <button type="button" className="accent-button" onClick={actions.start}>
-      {paused ? "Resume" : "Start rest"}
+  // While running, the fill sweeps on its own (a CSS animation from where the rest is now
+  // to the end); paused or with reduced motion it sits at --pct.
+  const sweep = useMemo(() => {
+    if (!running) return null;
+    const total = session.duration * 1000;
+    const startedAt = session.endsAt - total;
+    return { animationDuration: `${total}ms`, animationDelay: `${Math.min(0, startedAt - Date.now())}ms` };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, session.endsAt, session.duration]);
+
+  // The button is the progress bar: "Start rest", then the countdown inside it while it
+  // runs (tap to pause) or is paused (tap to resume). At the end it turns back into
+  // "Start rest" with a soft pulse.
+  const mainButton = (
+    <button
+      type="button"
+      className={`accent-button rest-pill is-${state}`}
+      onClick={running ? actions.pause : actions.start}
+      aria-label={running ? `Pause rest, ${formatClock(left)} left` : paused ? `Resume rest, ${formatClock(left)} left` : undefined}
+      style={{ "--pct": pct / 100 }}
+    >
+      <span className="rest-pill-track" aria-hidden="true">
+        <span className="rest-pill-fill" style={sweep ?? undefined} />
+      </span>
+      {running || paused ? (
+        <span className="rest-pill-text">
+          <span className="rest-pill-action">{running ? "Pause" : "Resume"}</span>
+          <span className="rest-pill-time num">{formatClock(left)}</span>
+        </span>
+      ) : (
+        <span className="rest-pill-text">Start rest</span>
+      )}
     </button>
   );
 
@@ -43,9 +69,6 @@ export default function RestTimer({ session, left, actions, compact = false, onO
             </button>
           )}
         </div>
-        <div className="rest-meter" aria-hidden="true">
-          <span style={{ width: `${pct}%` }} />
-        </div>
       </section>
     );
   }
@@ -56,9 +79,6 @@ export default function RestTimer({ session, left, actions, compact = false, onO
         Rest timer
       </h2>
       {clock}
-      <div className="rest-meter" aria-hidden="true">
-        <span style={{ width: `${pct}%` }} />
-      </div>
       <div className="rest-actions">
         {mainButton}
         <button type="button" className="ghost-button bordered" onClick={actions.reset}>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
+import { countUp, prPop } from "../lib/motion.js";
 import { dayLabel } from "../lib/dates.js";
 import { shortNumber, trend, weekSummary } from "../lib/gymWeek.js";
 import PlanSheet from "./PlanSheet.jsx";
@@ -6,9 +7,13 @@ import PlanSheet from "./PlanSheet.jsx";
 const DAY_NAMES = { Sun: "Sunday", Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday" };
 const TREND_CHIP = { up: ["Up", "good"], steady: ["Steady", "ok"], down: ["Down", "low"] };
 
-function Chip({ tone, children }) {
-  return <span className={`chip chip--${tone}`}>{children}</span>;
-}
+const Chip = forwardRef(function Chip({ tone, children }, ref) {
+  return (
+    <span ref={ref} className={`chip chip--${tone}`}>
+      {children}
+    </span>
+  );
+});
 
 function Tile({ value, unit, label, chip }) {
   return (
@@ -42,6 +47,21 @@ export default function GymWeek({ gym, todayIso, gymActions }) {
   const s = weekSummary(gym.logs, gym.plans, todayIso);
   // The plan open for editing, or null.
   const [editing, setEditing] = useState(null);
+  // Best bench as shown: on a new PR it counts up to the new number and the chip pops
+  // (only while the card is open, never on first paint).
+  const [bench, setBench] = useState(s.bestBench);
+  const lastBench = useRef(s.bestBench);
+  const benchChip = useRef(null);
+  useEffect(() => {
+    const before = lastBench.current;
+    lastBench.current = s.bestBench;
+    if (s.benchPR && s.bestBench > before) {
+      prPop(benchChip.current, { particles: false });
+      return countUp(before || 0, s.bestBench, setBench);
+    }
+    setBench(s.bestBench);
+    return undefined;
+  }, [s.bestBench, s.benchPR]);
 
   return (
     <>
@@ -78,10 +98,20 @@ export default function GymWeek({ gym, todayIso, gymActions }) {
         <div className="gym-tiles">
           <Tile value={s.sets} label="Sets logged" chip={trendChip(s.sets, s.lastSets)} />
           <Tile
-            value={s.bestBench ? s.bestBench : "—"}
+            value={s.bestBench ? bench || s.bestBench : "—"}
             unit={s.bestBench ? "lbs" : null}
             label="Best bench"
-            chip={s.bestBench ? s.benchPR ? <Chip tone="good">PR</Chip> : <Chip tone="low">All-time</Chip> : null}
+            chip={
+              s.bestBench ? (
+                s.benchPR ? (
+                  <Chip ref={benchChip} tone="good">
+                    PR
+                  </Chip>
+                ) : (
+                  <Chip tone="low">All-time</Chip>
+                )
+              ) : null
+            }
           />
           <Tile
             value={shortNumber(s.volume)}

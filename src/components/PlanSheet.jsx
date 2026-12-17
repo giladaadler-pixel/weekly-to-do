@@ -4,6 +4,8 @@ import { canonicalLift, liftOptions } from "../lib/gym.js";
 import { STARTER_PLANS, findPlanByName, movePlanExercise, suggestionsFor, toggleExercise } from "../lib/plans.js";
 import Icon from "./Icons.jsx";
 import Reveal from "./Reveal.jsx";
+import HoldButton from "./HoldButton.jsx";
+import { shake } from "../lib/motion.js";
 import { GoalFields, validTarget } from "./PlanGoals.jsx";
 
 // Create or edit one workout plan: its name, which exercises are in it, and their order.
@@ -26,7 +28,6 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
   const [nameError, setNameError] = useState("");
   const [newName, setNewName] = useState("");
   const [newError, setNewError] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Whether "Other…" (the full exercise list and + New exercise) is open.
   const [showAll, setShowAll] = useState(false);
   const options = liftOptions(gym);
@@ -57,7 +58,9 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
     e.preventDefault();
     if (withGoal && !validTarget(goalTarget)) {
       setGoalError(true);
-      e.currentTarget.querySelector("#plan-goal-target")?.focus();
+      const box = e.currentTarget.querySelector("#plan-goal-target");
+      box?.focus();
+      shake(box);
       return;
     }
     const twin = findPlanByName(gym.plans, name);
@@ -68,17 +71,20 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
         : "";
     if (error || !onSave({ id: plan.id, name, exercises })) {
       setNameError(error || "Enter a plan name");
-      e.currentTarget.querySelector("#plan-name")?.focus();
+      const box = e.currentTarget.querySelector("#plan-name");
+      box?.focus();
+      shake(box);
       return;
     }
     if (withGoal) onAddGoal({ lift: goalLiftShown, target: goalTarget, due: goalDue });
     onClose();
   }
 
-  function addNew() {
+  function addNew(e) {
     const lift = canonicalLift(newName, gym);
     if (!lift) {
       setNewError(true);
+      shake(e?.currentTarget?.closest(".plan-new")?.querySelector("input"));
       return;
     }
     onAddExercise(lift);
@@ -214,7 +220,7 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    addNew();
+                    addNew(e);
                   }
                 }}
               />
@@ -313,6 +319,7 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
                   due={goalDue}
                   onDue={setGoalDue}
                   idPrefix="plan-goal"
+                  targetInvalid={goalError}
                 />
                 {goalError && (
                   <span className="field-error" role="alert">
@@ -324,38 +331,27 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
           </div>
         )}
 
-        {confirmingDelete ? (
-          <div className="delete-choices" role="alert">
-            <span>Delete {plan.name}? Your logged sets stay.</span>
-            <button
-              type="button"
+        {/* Delete plan: press and hold (a tap says "Hold to delete"). Its logged sets stay. */}
+        <div className="modal-buttons">
+          {plan.id && (
+            <HoldButton
               className="delete-button"
-              onClick={() => {
+              aria-label={`Delete plan ${plan.name}. Your logged sets stay.`}
+              onConfirm={() => {
                 onDelete(plan.id);
                 onClose();
               }}
             >
-              Delete
-            </button>
-            <button type="button" onClick={() => setConfirmingDelete(false)}>
-              Keep it
-            </button>
-          </div>
-        ) : (
-          <div className="modal-buttons">
-            {plan.id && (
-              <button type="button" className="delete-button" onClick={() => setConfirmingDelete(true)}>
-                Delete plan
-              </button>
-            )}
-            <button type="button" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="primary blue">
-              Save
-            </button>
-          </div>
-        )}
+              Delete plan
+            </HoldButton>
+          )}
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="primary blue">
+            Save
+          </button>
+        </div>
       </form>
     </div>,
     document.body,

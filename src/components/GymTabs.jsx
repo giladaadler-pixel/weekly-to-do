@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import Glider from "./Glider.jsx";
 
 // The last Gym tab you used. Its own key, apart from the main saved data.
 export const TAB_KEY = "weekly-to-do:gym-tab";
@@ -22,10 +23,12 @@ export function saveTab(id, storage) {
   }
 }
 
-// A row of pill tabs. Arrow keys, Home and End move between them.
+// A row of pill tabs. Arrow keys, Home and End move between them. One highlight pill
+// slides to the selected tab (Glider).
 // tabs: [{ id, label }]. Each panel uses id `gym-panel-<id>`, labelled by `gym-tab-<id>`.
 export default function GymTabs({ tabs, current, onChange }) {
   const refs = useRef({});
+  const box = useRef(null);
 
   function onKeyDown(e) {
     const i = tabs.findIndex((t) => t.id === current);
@@ -42,7 +45,8 @@ export default function GymTabs({ tabs, current, onChange }) {
   }
 
   return (
-    <div className="gym-tabs" role="tablist" aria-label="Gym sections" onKeyDown={onKeyDown}>
+    <div ref={box} className="gym-tabs has-glider" role="tablist" aria-label="Gym sections" onKeyDown={onKeyDown}>
+      <Glider box={box} selector='[aria-selected="true"]' deps={[current, tabs.length]} className="gym-tabs-glider" />
       {tabs.map((t) => (
         <button
           key={t.id}

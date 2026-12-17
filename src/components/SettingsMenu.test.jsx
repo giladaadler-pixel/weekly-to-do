@@ -33,7 +33,11 @@ afterEach(() => {
 
 const card = () => container.querySelector(".settings-card");
 const row = (name) => [...container.querySelectorAll(".settings-row")].find((b) => b.textContent.includes(name));
-const labels = () => [...container.querySelectorAll(".settings-row-label")].map((l) => l.textContent);
+// A label's usual text (Export backup's "✓ Saved" state isn't counted).
+const labels = () =>
+  [...container.querySelectorAll(".settings-row-label")].map(
+    (l) => (l.querySelector(".success-normal") ?? l).textContent,
+  );
 
 describe("SettingsMenu", () => {
   it("lists the settings in two groups, with the widget only when offered", () => {
@@ -76,11 +80,19 @@ describe("SettingsMenu", () => {
     expect(props.onEnableBadge).not.toHaveBeenCalled();
   });
 
-  it("Export calls onExport and closes the box", () => {
+  it("Export calls onExport, shows ✓ Saved for a moment, then closes the box", () => {
     const props = render();
-    act(() => row("Export backup").click());
-    expect(props.onExport).toHaveBeenCalledOnce();
-    expect(card()).toBeNull();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      act(() => row("Export backup").click());
+      expect(props.onExport).toHaveBeenCalledOnce();
+      expect(row("Export backup").querySelector(".success-swap").className).toContain("is-success");
+      expect(card()).not.toBeNull();
+      act(() => vi.advanceTimersByTime(900));
+      expect(card()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("Import opens the file picker; a file picked after the box closed still arrives", () => {

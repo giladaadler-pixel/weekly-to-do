@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { LIFTS, canonicalLift, liftOptions } from "../lib/gym.js";
+import { shake } from "../lib/motion.js";
 
 export const OTHER = "__other__";
 
@@ -41,7 +42,8 @@ export function useLiftChoice(initial = LIFTS[0]) {
 // Enter in the box submits the form; Esc goes back to the dropdown.
 // placeholder: shown as the empty first option (like "Choose a lift"), for a field that can
 // have no lift chosen; choosing it again clears the lift.
-export default function LiftField({ field, options, placeholder }) {
+// invalid: the dropdown gets the red border (a form couldn't submit without a lift).
+export default function LiftField({ field, options, placeholder, invalid = false }) {
   const id = useId();
   const selectRef = useRef(null);
   const other = field.choice === OTHER;
@@ -64,6 +66,7 @@ export default function LiftField({ field, options, placeholder }) {
         ref={selectRef}
         className="text-input"
         value={value}
+        aria-invalid={(invalid && !other) || undefined}
         onChange={(e) => field.choose(e.target.value)}
       >
         {placeholder != null && <option value="">{placeholder}</option>}
@@ -83,7 +86,7 @@ export default function LiftField({ field, options, placeholder }) {
             maxLength={40}
             placeholder="Exercise name (e.g. Incline DB press)"
             aria-label="Exercise name"
-            aria-invalid={field.error || undefined}
+            aria-invalid={field.error || (invalid && !field.name.trim()) || undefined}
             aria-describedby={field.error ? `${id}-error` : undefined}
             value={field.name}
             onChange={(e) => field.type(e.target.value)}
@@ -109,7 +112,9 @@ export function resolveLift(field, gym, form) {
   const lift = canonicalLift(field.name, gym);
   if (!lift) {
     field.showError();
-    form.querySelector(".lift-other input")?.focus();
+    const input = form.querySelector(".lift-other input");
+    input?.focus();
+    shake(input);
   }
   return lift;
 }
