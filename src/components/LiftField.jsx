@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { LIFTS, canonicalLift, liftOptions } from "../lib/gym.js";
-import { shake } from "../lib/motion.js";
+import { failFields } from "../lib/motion.js";
 
 export const OTHER = "__other__";
 
@@ -112,9 +112,7 @@ export function resolveLift(field, gym, form) {
   const lift = canonicalLift(field.name, gym);
   if (!lift) {
     field.showError();
-    const input = form.querySelector(".lift-other input");
-    input?.focus();
-    shake(input);
+    failFields(form.querySelector(".lift-other input"));
   }
   return lift;
 }

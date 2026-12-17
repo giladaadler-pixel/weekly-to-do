@@ -2,7 +2,6 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import ProfileButton from "./ProfileButton.jsx";
-import { hold, tap } from "../test/hold.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -75,16 +74,22 @@ describe("ProfileButton", () => {
     expect(click).toHaveBeenCalledTimes(2);
   });
 
-  it("removes the photo only when Remove photo is pressed and held", () => {
+  it("asks before removing the photo", async () => {
     const { onRemove } = render({ photo: PHOTO });
     open();
-    tap(action("Remove photo"));
-    expect(action("Remove photo").querySelector(".hold-hint").className).toContain("is-shown");
-    expect(action("Remove photo").querySelector(".hold-hint").textContent).toBe("Hold to delete");
-    hold(action("Remove photo"), 400);
-    expect(onRemove).not.toHaveBeenCalled();
+    act(() => action("Remove photo").click());
+    const dialog = () => document.querySelector(".confirm-dialog");
+    expect(dialog().getAttribute("aria-label")).toBe("Remove profile photo?");
+    // Escape cancels the question but leaves the profile view open.
+    act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    await flush();
+    expect(dialog()).toBe(null);
     expect(overlay()).toBeTruthy();
-    hold(action("Remove photo"), 800);
+    expect(onRemove).not.toHaveBeenCalled();
+    act(() => action("Remove photo").click());
+    const remove = [...dialog().querySelectorAll("button")].find((b) => b.textContent === "Remove");
+    expect(remove.className).toBe("danger-button");
+    act(() => remove.click());
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatShort } from "../lib/dates.js";
 import { openGoals, accomplishments } from "../lib/goals.js";
 import { notesFor, countFor } from "../lib/notes.js";
 import PriorityDot from "./PriorityDot.jsx";
 import PageHeader from "./PageHeader.jsx";
+import { failFields } from "../lib/motion.js";
 
 // The selection value for general notes (goal ids are UUIDs, so it can't clash).
 export const GENERAL = "general";
@@ -18,22 +19,31 @@ function saveOnEnter(e, save) {
 
 function NoteBox({ onAdd }) {
   const [text, setText] = useState("");
+  // Save was tapped with nothing written: the box is red until it has text.
+  const [tried, setTried] = useState(false);
+  const box = useRef(null);
   function save() {
-    if (!text.trim()) return;
+    if (!text.trim()) {
+      setTried(true);
+      failFields(box.current);
+      return;
+    }
     onAdd(text);
     setText("");
   }
   return (
     <div className="note-box">
       <textarea
+        ref={box}
         value={text}
+        aria-invalid={(tried && !text.trim()) || undefined}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => saveOnEnter(e, save)}
         placeholder="Write a note…"
         aria-label="Write a note"
         rows={2}
       />
-      <button className="accent-button note-save" onClick={save} disabled={!text.trim()}>
+      <button className="accent-button note-save" onClick={save}>
         Save
       </button>
     </div>

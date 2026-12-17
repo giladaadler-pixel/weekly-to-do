@@ -1,20 +1,23 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatShort } from "../lib/dates.js";
 import { liftOptions } from "../lib/gym.js";
 import Icon from "./Icons.jsx";
-import HoldButton from "./HoldButton.jsx";
-import { shake } from "../lib/motion.js";
+import ConfirmDialog from "./ConfirmDialog.jsx";
+import { failFields } from "../lib/motion.js";
 import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
 
 // A target as typed is valid when it's a number above 0.
 export const validTarget = (t) => Number(String(t).trim() || NaN) > 0;
 
 // Strength goals on the Plans tab, under "Your workout plans": one compact frosted row per
-// goal (lift → target, due date, press and hold the trash to delete), or "No goals yet.", then
+// goal (lift → target, due date, delete after "Delete this goal?"), or "No goals yet.", then
 // "+ Add goal", which opens a small popup.
 export default function PlanGoals({ gym, gymActions }) {
   const [adding, setAdding] = useState(false);
+  // The goal waiting on "Delete this goal?", or null.
+  const [deleting, setDeleting] = useState(null);
+  const cancelDelete = useCallback(() => setDeleting(null), []);
   const { lifts } = gym;
 
   return (
@@ -35,13 +38,14 @@ export default function PlanGoals({ gym, gymActions }) {
                 <span className="goal-row-target num">→ {g.target} lbs</span>
               </span>
               {g.due && <span className="goal-row-due num">Due {formatShort(g.due)}</span>}
-              <HoldButton
+              <button
+                type="button"
                 className="square-button small goal-row-delete"
                 aria-label={`Delete goal ${g.lift} ${g.target} lbs`}
-                onConfirm={() => gymActions.removeLift(g.id)}
+                onClick={() => setDeleting(g)}
               >
                 <Icon name="trash" size={15} />
-              </HoldButton>
+              </button>
             </li>
           ))}
         </ul>
@@ -52,6 +56,19 @@ export default function PlanGoals({ gym, gymActions }) {
         </button>
       </div>
       {adding && <GoalSheet gym={gym} onSave={gymActions.addLift} onClose={() => setAdding(false)} />}
+      {deleting && (
+        <ConfirmDialog
+          title="Delete this goal?"
+          message={`${deleting.lift} → ${deleting.target} lbs`}
+          confirmLabel="Delete"
+          danger
+          onConfirm={() => {
+            gymActions.removeLift(deleting.id);
+            setDeleting(null);
+          }}
+          onCancel={cancelDelete}
+        />
+      )}
     </section>
   );
 }
@@ -83,8 +100,8 @@ export function GoalFields({ target, onTarget, due, onDue, idPrefix, targetInval
 }
 
 // The "+ Add goal" popup: Lift (every lift, your own included, or a new one via Other…),
-// Target lbs and Due date. Save only works with a lift and a target above 0: until then
-// it looks off, and tapping it shakes what's missing (with a red border until fixed).
+// Target lbs and Due date. Save only saves with a lift and a target above 0; tapping it
+// before then shakes what's missing, marks it red until it's fixed, and focuses the first.
 // onSave({ lift, target, due }) returns false if the goal isn't valid.
 function GoalSheet({ gym, onSave, onClose }) {
   const lift = useLiftChoice("");
@@ -106,10 +123,11 @@ function GoalSheet({ gym, onSave, onClose }) {
     if (!ready) {
       setTried(true);
       const f = e.currentTarget;
-      shake(
-        [!hasLift && (f.querySelector(".lift-other input") ?? f.querySelector(".lift-field select")), !validTarget(target) && f.querySelector("#goal-sheet-target")].filter(Boolean),
-      );
       if (lift.choice === OTHER && !hasLift) lift.showError();
+      failFields(
+        !hasLift && (f.querySelector(".lift-other input") ?? f.querySelector(".lift-field select")),
+        !validTarget(target) && f.querySelector("#goal-sheet-target"),
+      );
       return;
     }
     const name = resolveLift(lift, gym, e.currentTarget);
@@ -120,6 +138,7 @@ function GoalSheet({ gym, onSave, onClose }) {
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <form
+        noValidate
         className="modal goal-sheet"
         role="dialog"
         aria-label="New strength goal"
@@ -140,7 +159,7 @@ function GoalSheet({ gym, onSave, onClose }) {
           <button type="button" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className={`primary${ready ? "" : " is-off"}`} aria-disabled={!ready || undefined}>
+          <button type="submit" className="primary">
             Save
           </button>
         </div>

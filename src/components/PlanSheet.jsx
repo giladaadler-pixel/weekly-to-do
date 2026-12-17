@@ -4,8 +4,8 @@ import { canonicalLift, liftOptions } from "../lib/gym.js";
 import { STARTER_PLANS, findPlanByName, movePlanExercise, suggestionsFor, toggleExercise } from "../lib/plans.js";
 import Icon from "./Icons.jsx";
 import Reveal from "./Reveal.jsx";
-import HoldButton from "./HoldButton.jsx";
-import { shake } from "../lib/motion.js";
+import ConfirmDialog from "./ConfirmDialog.jsx";
+import { failFields } from "../lib/motion.js";
 import { GoalFields, validTarget } from "./PlanGoals.jsx";
 
 // Create or edit one workout plan: its name, which exercises are in it, and their order.
@@ -28,6 +28,7 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
   const [nameError, setNameError] = useState("");
   const [newName, setNewName] = useState("");
   const [newError, setNewError] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Whether "Other…" (the full exercise list and + New exercise) is open.
   const [showAll, setShowAll] = useState(false);
   const options = liftOptions(gym);
@@ -54,26 +55,27 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // Save checks everything first: every field that stops it shakes and turns red, and focus
+  // goes to the first one (the name, then the goal's target).
   function onSubmit(e) {
     e.preventDefault();
-    if (withGoal && !validTarget(goalTarget)) {
-      setGoalError(true);
-      const box = e.currentTarget.querySelector("#plan-goal-target");
-      box?.focus();
-      shake(box);
-      return;
-    }
+    const form = e.currentTarget;
     const twin = findPlanByName(gym.plans, name);
     const error = !name.trim()
       ? "Enter a plan name"
       : twin && twin.id !== plan.id
         ? `You already have ${twin.name}. Pick another name, or edit that one.`
         : "";
-    if (error || !onSave({ id: plan.id, name, exercises })) {
-      setNameError(error || "Enter a plan name");
-      const box = e.currentTarget.querySelector("#plan-name");
-      box?.focus();
-      shake(box);
+    const badGoal = withGoal && !validTarget(goalTarget);
+    if (error || badGoal) {
+      if (error) setNameError(error);
+      if (badGoal) setGoalError(true);
+      failFields(error && form.querySelector("#plan-name"), badGoal && form.querySelector("#plan-goal-target"));
+      return;
+    }
+    if (!onSave({ id: plan.id, name, exercises })) {
+      setNameError("Enter a plan name");
+      failFields(form.querySelector("#plan-name"));
       return;
     }
     if (withGoal) onAddGoal({ lift: goalLiftShown, target: goalTarget, due: goalDue });
@@ -84,7 +86,7 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
     const lift = canonicalLift(newName, gym);
     if (!lift) {
       setNewError(true);
-      shake(e?.currentTarget?.closest(".plan-new")?.querySelector("input"));
+      failFields(e?.currentTarget?.closest(".plan-new")?.querySelector("input"));
       return;
     }
     onAddExercise(lift);
@@ -95,6 +97,7 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <form
+        noValidate
         className="modal plan-sheet"
         onSubmit={onSubmit}
         onClick={(e) => e.stopPropagation()}
@@ -128,11 +131,12 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
             maxLength={40}
             value={name}
             autoFocus={!plan.name}
-            aria-invalid={nameError || undefined}
+            aria-invalid={Boolean(nameError) || undefined}
             aria-describedby={nameError ? "plan-name-error" : undefined}
             onChange={(e) => {
               setName(e.target.value);
-              setNameError("");
+              // A blank name stays red until it has text; other errors clear on any change.
+              if (e.target.value.trim() || nameError !== "Enter a plan name") setNameError("");
             }}
           />
           {nameError && (
@@ -314,7 +318,7 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
                   target={goalTarget}
                   onTarget={(v) => {
                     setGoalTarget(v);
-                    setGoalError(false);
+                    if (validTarget(v)) setGoalError(false);
                   }}
                   due={goalDue}
                   onDue={setGoalDue}
@@ -331,19 +335,11 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
           </div>
         )}
 
-        {/* Delete plan: press and hold (a tap says "Hold to delete"). Its logged sets stay. */}
         <div className="modal-buttons">
           {plan.id && (
-            <HoldButton
-              className="delete-button"
-              aria-label={`Delete plan ${plan.name}. Your logged sets stay.`}
-              onConfirm={() => {
-                onDelete(plan.id);
-                onClose();
-              }}
-            >
+            <button type="button" className="delete-button" onClick={() => setConfirmingDelete(true)}>
               Delete plan
-            </HoldButton>
+            </button>
           )}
           <button type="button" onClick={onClose}>
             Cancel
@@ -352,6 +348,19 @@ export default function PlanSheet({ plan, gym, onSave, onDelete, onAddExercise, 
             Save
           </button>
         </div>
+        {confirmingDelete && (
+          <ConfirmDialog
+            title="Delete this plan?"
+            message="Past workouts stay in History."
+            confirmLabel="Delete"
+            danger
+            onConfirm={() => {
+              onDelete(plan.id);
+              onClose();
+            }}
+            onCancel={() => setConfirmingDelete(false)}
+          />
+        )}
       </form>
     </div>,
     document.body,

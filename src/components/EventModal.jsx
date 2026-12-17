@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { DAY_MINUTES, formatLength, formatTime12 } from "../lib/schedule.js";
 import ReminderSelect from "./ReminderSelect.jsx";
+import { failFields } from "../lib/motion.js";
 
 // New event: title, start and length, opened from a tapped slot on the day page.
 // With `event` set, shows that event instead, with a Delete button.
@@ -11,6 +12,8 @@ export default function EventModal({ event, start: initialStart = 540, onSave, o
   const [start, setStart] = useState(initialStart);
   const [length, setLength] = useState(60);
   const [reminder, setReminder] = useState(10);
+  // Add was tapped with no title: the box is red until it has one.
+  const [tried, setTried] = useState(false);
 
   useEffect(() => {
     function onKey(e) {
@@ -45,20 +48,25 @@ export default function EventModal({ event, start: initialStart = 540, onSave, o
 
   function onSubmit(e) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      setTried(true);
+      failFields(e.currentTarget.querySelector(".event-title-input"));
+      return;
+    }
     onSave({ start, length, title, reminder });
   }
 
   return (
     <div className="modal-backdrop" onClick={onCancel}>
-      <form className="modal event-modal" onSubmit={onSubmit} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="New event">
+      <form noValidate className="modal event-modal" onSubmit={onSubmit} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="New event">
         <h2>New event</h2>
         <label className="form-field">
           <span>What</span>
           <input
-            className="text-input"
+            className="text-input event-title-input"
             type="text"
             placeholder="e.g. Gym — push day"
+            aria-invalid={(tried && !title.trim()) || undefined}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             autoFocus
@@ -98,7 +106,7 @@ export default function EventModal({ event, start: initialStart = 540, onSave, o
           <button type="button" onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" className="accent-button" disabled={!title.trim()}>
+          <button type="submit" className="accent-button">
             Save
           </button>
         </div>

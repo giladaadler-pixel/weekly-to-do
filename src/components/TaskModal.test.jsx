@@ -36,9 +36,16 @@ describe("TaskModal", () => {
     const onCreate = vi.fn();
     render({ onCreate });
     typeTitle("   ");
-    expect(submit().disabled).toBe(true);
+    // Create stays tappable; tapping it shakes the title, marks it red and focuses it.
+    expect(submit().disabled).toBe(false);
     act(() => container.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     expect(onCreate).not.toHaveBeenCalled();
+    const title = container.querySelector('input[aria-label="Title"]');
+    expect(title.getAttribute("aria-invalid")).toBe("true");
+    expect(title.classList.contains("fx-shake")).toBe(true);
+    expect(document.activeElement).toBe(title);
+    typeTitle("Email Ari");
+    expect(title.hasAttribute("aria-invalid")).toBe(false);
   });
 
   it("creates a Medium one-off task by default", () => {

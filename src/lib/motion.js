@@ -46,7 +46,15 @@ export function restartClass(el, className) {
 // red border (aria-invalid) alone says it.
 export function shake(...els) {
   if (reducedMotion()) return;
-  for (const el of els.flat()) restartClass(el, "fx-shake");
+  for (const el of els.flat().filter(Boolean)) restartClass(el, "fx-shake");
+}
+
+// A form that couldn't submit: shake each invalid field (restarting the shake on every
+// try) and move focus to the first one. Their red border comes from aria-invalid.
+export function failFields(...els) {
+  const fields = els.flat().filter(Boolean);
+  shake(fields);
+  fields[0]?.focus?.();
 }
 
 // The "PR" chip pops (scale up and back with a little overshoot) and a few soft

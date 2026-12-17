@@ -4,7 +4,7 @@ import { dayLabel, formatShort } from "../lib/dates.js";
 import { buildWorkoutIcs, workoutFileName } from "../lib/ics.js";
 import { downloadFile } from "../lib/download.js";
 import ReminderSelect from "./ReminderSelect.jsx";
-import { shake } from "../lib/motion.js";
+import { failFields } from "../lib/motion.js";
 
 // "Add to calendar" for a workout plan: a block on the app's Day calendar and/or a
 // phone-calendar file, once or every week. Stays open so both can be used.
@@ -37,7 +37,7 @@ export default function CalendarSheet({ plan, todayIso, onAddEvent, onToast, onC
       const next = { date: !date, time: !time || !Number.isFinite(h), length: !(len >= 15) };
       setBad(next);
       const box = sheet.current;
-      shake(Object.keys(next).filter((k) => next[k]).map((k) => box?.querySelector(`[data-field="${k}"]`)).filter(Boolean));
+      failFields(Object.keys(next).filter((k) => next[k]).map((k) => box?.querySelector(`[data-field="${k}"]`)));
       return null;
     }
     setError("");
@@ -72,11 +72,11 @@ export default function CalendarSheet({ plan, todayIso, onAddEvent, onToast, onC
         <div className="calendar-fields">
           <label className="form-field">
             <span>Date</span>
-            <input className="text-input" type="date" data-field="date" aria-invalid={bad.date || undefined} value={date} onChange={(e) => { setDate(e.target.value); setBad((b) => ({ ...b, date: false })); }} />
+            <input className="text-input" type="date" data-field="date" aria-invalid={bad.date || undefined} value={date} onChange={(e) => { setDate(e.target.value); if (e.target.value) setBad((b) => ({ ...b, date: false })); }} />
           </label>
           <label className="form-field">
             <span>Start</span>
-            <input className="text-input" type="time" data-field="time" aria-invalid={bad.time || undefined} value={time} onChange={(e) => { setTime(e.target.value); setBad((b) => ({ ...b, time: false })); }} />
+            <input className="text-input" type="time" data-field="time" aria-invalid={bad.time || undefined} value={time} onChange={(e) => { setTime(e.target.value); if (e.target.value) setBad((b) => ({ ...b, time: false })); }} />
           </label>
           <label className="form-field">
             <span>Minutes</span>
@@ -91,7 +91,8 @@ export default function CalendarSheet({ plan, todayIso, onAddEvent, onToast, onC
               value={length}
               onChange={(e) => {
                 setLength(e.target.value);
-                setBad((b) => ({ ...b, length: false }));
+                // Red until it's a valid length again (15 minutes or more).
+                if (Math.round(Number(e.target.value)) >= 15) setBad((b) => ({ ...b, length: false }));
               }}
             />
           </label>

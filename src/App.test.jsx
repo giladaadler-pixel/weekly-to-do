@@ -5,7 +5,6 @@ import App from "./App.jsx";
 import { STORAGE_KEY } from "./lib/storage.js";
 import { TOAST_MS } from "./components/Toast.jsx";
 import { SESSION_KEY, IDLE_SESSION } from "./lib/restTimer.js";
-import { hold, tap } from "./test/hold.js";
 
 vi.mock("./lib/download.js", () => ({ downloadFile: vi.fn() }));
 
@@ -167,26 +166,33 @@ describe("gym session from the bottom bar", () => {
     expect(savedSession()?.active ?? false).toBe(false);
   });
 
-  it("End is press and hold: a tap only says Hold to end; holding a second ends it and says how many sets", () => {
+  it("End asks first: Cancel keeps the session, End ends it and says how many sets", () => {
     renderWith(withPlan, { ...IDLE_SESSION, active: true, startedAt: 0, planId: "p1", setsLogged: 9 });
     act(() => navItem("Week").click());
     act(() => navItem("End gym session").click());
-    tap(navItem("End gym session"));
+    expect(dialog().getAttribute("aria-label")).toBe("End session?");
+    act(() => dialogButton("Cancel").click());
     expect(dialog()).toBeNull();
     expect(savedSession().active).toBe(true);
-    expect(navItem("End gym session").querySelector(".hold-hint").className).toContain("is-shown");
-    expect(navItem("End gym session").querySelector(".hold-hint").textContent).toBe("Hold to end");
-    hold(navItem("End gym session"), 1000);
+    act(() => navItem("End gym session").click());
+    act(() => dialogButton("End").click());
+    expect(dialog()).toBeNull();
     expect(savedSession().active).toBe(false);
     expect(toast().textContent).toBe("Push day done — 9 sets");
     expect(navItem("Start gym session")).not.toBeNull();
   });
 
-  it("letting go of End early keeps the session, and ending with no sets shows no message", () => {
+  it("Escape or a tap outside cancels End session?, and ending with no sets shows no message", () => {
     renderWith(null, { ...IDLE_SESSION, active: true, startedAt: 0 });
-    hold(navItem("End gym session"), 600);
+    act(() => navItem("End gym session").click());
+    act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(dialog()).toBeNull();
+    act(() => navItem("End gym session").click());
+    act(() => document.body.querySelector(".confirm-backdrop").click());
+    expect(dialog()).toBeNull();
     expect(savedSession().active).toBe(true);
-    hold(navItem("End gym session"), 1000);
+    act(() => navItem("End gym session").click());
+    act(() => dialogButton("End").click());
     expect(savedSession().active).toBe(false);
     expect(toast()).toBeNull();
   });

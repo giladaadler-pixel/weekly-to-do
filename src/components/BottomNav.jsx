@@ -1,9 +1,7 @@
 import { useRef } from "react";
 import Icon from "./Icons.jsx";
 import Glider from "./Glider.jsx";
-import { HoldHint, HoldRing, useHold } from "./HoldButton.jsx";
 
-const END_HOLD_MS = 1000;
 
 // The pages in the bottom bar, left to right; the session button sits in the middle.
 export const LEFT_PAGES = [
@@ -23,12 +21,10 @@ function isCurrent(id, page) {
 
 // Fixed bottom navigation on every screen size: Week · Accomplishments · [session] · Gym · Notes.
 // The middle button starts a gym session (onStart: opens Choose your workout) or, during one,
-// ends it when pressed and held for a second (a ring fills around it; a tap says "Hold to
-// end"), calling onEnd. onPage(id) switches page. One lit capsule glides to the current
+// asks to end it (onEnd: the App's "End session?" popup). onPage(id) switches page. One lit capsule glides to the current
 // page's icon (the middle button isn't part of it).
 export default function BottomNav({ page, onPage, sessionActive, onStart, onEnd }) {
   const inner = useRef(null);
-  const hold = useHold({ duration: END_HOLD_MS, onConfirm: onEnd });
   function tab(p) {
     const current = isCurrent(p.id, page);
     return (
@@ -62,15 +58,13 @@ export default function BottomNav({ page, onPage, sessionActive, onStart, onEnd 
         {LEFT_PAGES.map(tab)}
         <button
           type="button"
-          className={`bottom-nav-item bottom-nav-session${sessionActive ? " is-active hold-target" : ""}`}
+          className={`bottom-nav-item bottom-nav-session${sessionActive ? " is-active" : ""}`}
           aria-label={sessionActive ? "End gym session" : "Start gym session"}
-          {...(sessionActive ? hold.props : { onClick: onStart })}
+          onClick={sessionActive ? onEnd : onStart}
         >
           <span className="bottom-nav-session-face">
-            {sessionActive && <HoldRing />}
             <Icon name={sessionActive ? "stop" : "plus"} size={22} />
           </span>
-          {sessionActive && <HoldHint shown={hold.hint}>Hold to end</HoldHint>}
           <span className="bottom-nav-label" aria-hidden="true">
             {sessionActive ? "End" : "Start"}
           </span>

@@ -5,7 +5,6 @@ import GymPage from "./GymPage.jsx";
 import RestTimer from "./RestTimer.jsx";
 import { IDLE_SESSION, startSession, startTimer } from "../lib/restTimer.js";
 import { TAB_KEY } from "./GymTabs.jsx";
-import { hold, tap } from "../test/hold.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -384,17 +383,21 @@ describe("Strength goals on the Plans tab", () => {
     expect(button("+ Add goal")).toBeTruthy();
   });
 
-  it("deletes a goal only when its trash is pressed and held", () => {
+  it("asks before deleting a goal", () => {
     gymActions.removeLift.mockClear();
     renderGym();
-    const trash = () => container.querySelector('[aria-label="Delete goal Bench press 225 lbs"]');
-    tap(trash());
-    expect(trash().querySelector(".hold-hint").className).toContain("is-shown");
-    expect(trash().querySelector(".hold-hint").textContent).toBe("Hold to delete");
-    hold(trash(), 500);
+    const dialog = () => document.querySelector(".confirm-dialog");
+    act(() => container.querySelector('[aria-label="Delete goal Bench press 225 lbs"]').click());
+    expect(dialog().getAttribute("aria-label")).toBe("Delete this goal?");
+    act(() => [...dialog().querySelectorAll("button")].find((b) => b.textContent === "Cancel").click());
+    expect(dialog()).toBe(null);
     expect(gymActions.removeLift).not.toHaveBeenCalled();
-    hold(trash(), 800);
+    act(() => container.querySelector('[aria-label="Delete goal Bench press 225 lbs"]').click());
+    const del = [...dialog().querySelectorAll("button")].find((b) => b.textContent === "Delete");
+    expect(del.className).toBe("danger-button");
+    act(() => del.click());
     expect(gymActions.removeLift).toHaveBeenCalledWith("g1");
+    expect(dialog()).toBe(null);
   });
 
   it("+ Add goal opens a popup that saves only with a lift and a target above 0", () => {
@@ -402,22 +405,28 @@ describe("Strength goals on the Plans tab", () => {
     act(() => button("+ Add goal").click());
     const select = sheet().querySelector("select");
     expect([...select.options].map((o) => o.textContent)).toContain("Hip thrust");
-    expect(save().getAttribute("aria-disabled")).toBe("true");
-    // Saving now shakes what's missing and marks it, without saving.
+    expect(save().disabled).toBe(false);
+    // Saving now shakes what's missing, marks it and focuses the first, without saving.
     act(() => sheet().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     expect(gymActions.addLift).not.toHaveBeenCalled();
     expect(select.getAttribute("aria-invalid")).toBe("true");
+    expect(select.classList.contains("fx-shake")).toBe(true);
+    expect(document.activeElement).toBe(select);
     expect(sheet().querySelector('input[type="number"]').getAttribute("aria-invalid")).toBe("true");
+    expect(sheet().noValidate).toBe(true);
     act(() => {
       select.value = "Hip thrust";
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
     expect(select.hasAttribute("aria-invalid")).toBe(false);
     typeInto(sheet().querySelector('input[type="number"]'), "0");
-    expect(save().getAttribute("aria-disabled")).toBe("true");
+    // 0 isn't a valid target: still red; the browser's own min check doesn't step in.
+    act(() => sheet().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(gymActions.addLift).not.toHaveBeenCalled();
+    expect(sheet().querySelector('input[type="number"]').getAttribute("aria-invalid")).toBe("true");
     typeInto(sheet().querySelector('input[type="number"]'), "185");
     typeInto(sheet().querySelector('input[type="date"]'), "2027-01-31");
-    expect(save().hasAttribute("aria-disabled")).toBe(false);
+    expect(sheet().querySelector('input[type="number"]').hasAttribute("aria-invalid")).toBe(false);
     act(() => sheet().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     expect(gymActions.addLift).toHaveBeenCalledWith({ lift: "Hip thrust", target: "185", due: "2027-01-31" });
     expect(sheet()).toBe(null);
@@ -760,16 +769,25 @@ describe("Choose your workout: plans", () => {
     expect(gymActions.savePlan.mock.calls[0][0].exercises).toEqual(push.exercises);
   });
 
-  it("deletes a plan only when Delete plan is pressed and held", () => {
+  it("deletes a plan only after confirming", () => {
     gymActions.deletePlan.mockClear();
     openPlans({ ...gym, plans: [push] });
     addEdit("Edit Push day");
-    const del = () => sheet().querySelector(".delete-button");
-    expect(del().getAttribute("aria-label")).toBe("Delete plan Push day. Your logged sets stay.");
-    tap(del());
-    expect(del().querySelector(".hold-hint").className).toContain("is-shown");
+    const dialog = () => document.querySelector(".confirm-dialog");
+    const dialogButton = (t) => [...dialog().querySelectorAll("button")].find((b) => b.textContent === t);
+    act(() => sheetButton("Delete plan").click());
+    expect(dialog().getAttribute("aria-label")).toBe("Delete this plan?");
+    expect(dialog().textContent).toContain("Past workouts stay in History.");
+    // Escape closes only the question, not the plan sheet under it.
+    act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    expect(dialog()).toBe(null);
+    expect(sheet()).not.toBe(null);
+    act(() => sheetButton("Delete plan").click());
+    act(() => dialogButton("Cancel").click());
     expect(gymActions.deletePlan).not.toHaveBeenCalled();
-    hold(del(), 800);
+    expect(sheet()).not.toBe(null);
+    act(() => sheetButton("Delete plan").click());
+    act(() => dialogButton("Delete").click());
     expect(gymActions.deletePlan).toHaveBeenCalledWith("p1");
     expect(sheet()).toBe(null);
   });
@@ -874,9 +892,9 @@ describe("Plans tab", () => {
     act(() => card.querySelector(".plan-card-edit").click());
     expect(actions.startSession).not.toHaveBeenCalled();
     expect(sheet().getAttribute("aria-label")).toBe("Edit Push day");
-    tap(sheet().querySelector(".delete-button"));
+    act(() => sheetButton("Delete plan").click());
     expect(gymActions.deletePlan).not.toHaveBeenCalled();
-    hold(sheet().querySelector(".delete-button"), 800);
+    act(() => [...document.querySelectorAll(".confirm-dialog button")].find((b) => b.textContent === "Delete").click());
     expect(gymActions.deletePlan).toHaveBeenCalledWith("p1");
   });
 
@@ -983,6 +1001,26 @@ describe("Workout history", () => {
     expect(headings()).toEqual(["Push day"]);
     act(() => [...container.querySelectorAll("button")].find((b) => b.textContent.includes("Back")).click());
     expect(cards()).toHaveLength(2);
+  });
+});
+
+describe("Workout history: deleting a set", () => {
+  it("asks Delete this set? first; Cancel keeps it, Delete removes it", () => {
+    gymActions.removeLog.mockClear();
+    const logs = [{ id: "a", date: "2026-10-27", lift: "Squat", weight: 185, reps: 5 }];
+    localStorage.setItem(TAB_KEY, "history");
+    renderGym(IDLE_SESSION, timerActions(), { ...gym, logs });
+    act(() => container.querySelector(".workout-card").click());
+    const dialog = () => document.querySelector(".confirm-dialog");
+    const x = () => container.querySelector('[aria-label="Remove Squat 185 × 5"]');
+    act(() => x().click());
+    expect(dialog().getAttribute("aria-label")).toBe("Delete this set?");
+    act(() => [...dialog().querySelectorAll("button")].find((b) => b.textContent === "Cancel").click());
+    expect(gymActions.removeLog).not.toHaveBeenCalled();
+    act(() => x().click());
+    act(() => [...dialog().querySelectorAll("button")].find((b) => b.textContent === "Delete").click());
+    expect(gymActions.removeLog).toHaveBeenCalledWith("a");
+    expect(dialog()).toBe(null);
   });
 });
 

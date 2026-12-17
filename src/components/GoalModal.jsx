@@ -3,6 +3,7 @@ import { convertStyle, resolveDueDate } from "../lib/goals.js";
 import PrioritySelect from "./PrioritySelect.jsx";
 import StyleSelect from "./StyleSelect.jsx";
 import DayPicker from "./DayPicker.jsx";
+import { failFields } from "../lib/motion.js";
 
 function ItemsEditor({ items, onChange }) {
   function setText(i, text) {
@@ -32,6 +33,8 @@ export default function GoalModal({ todayIso, onCreate, onCancel }) {
   const [doneBy, setDoneBy] = useState("none");
   const [pickedDate, setPickedDate] = useState("");
   const [days, setDays] = useState([]);
+  // Create was tapped with no title: the box is red until it has one.
+  const [tried, setTried] = useState(false);
 
   useEffect(() => {
     function onKey(e) {
@@ -43,17 +46,27 @@ export default function GoalModal({ todayIso, onCreate, onCancel }) {
 
   function onSubmit(e) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      setTried(true);
+      failFields(e.currentTarget.querySelector(".goal-title-input"));
+      return;
+    }
     onCreate({ title, ...description, priority, dueDate: resolveDueDate(doneBy, todayIso, pickedDate), days });
   }
 
   return (
     <div className="modal-backdrop" onClick={onCancel}>
-      <form className="modal" onSubmit={onSubmit} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Create new goal">
+      <form noValidate className="modal" onSubmit={onSubmit} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Create new goal">
         <h2>Create new goal</h2>
         <label className="field">
           Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+          <input
+            className="goal-title-input"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            aria-invalid={(tried && !title.trim()) || undefined}
+            autoFocus
+          />
         </label>
         <div className="field">
           <div className="field-row">
@@ -95,7 +108,7 @@ export default function GoalModal({ todayIso, onCreate, onCancel }) {
           <button type="button" onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" className="primary" disabled={!title.trim()}>
+          <button type="submit" className="primary">
             Create goal
           </button>
         </div>

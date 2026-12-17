@@ -22,6 +22,7 @@ import SettingsMenu from "./components/SettingsMenu.jsx";
 import ProfileButton from "./components/ProfileButton.jsx";
 import GoalsTicker from "./components/GoalsTicker.jsx";
 import { profilePhoto, withProfilePhoto, photoFromFile } from "./lib/profile.js";
+import ConfirmDialog from "./components/ConfirmDialog.jsx";
 import { exportBackup, parseBackup, backupFileName } from "./lib/backup.js";
 import { downloadFile } from "./lib/download.js";
 import { makeNote, editNote, deleteNote } from "./lib/notes.js";
@@ -94,6 +95,8 @@ export default function App() {
   const isPhone = useIsPhone();
   // Choose your workout is showing on the Gym page (the bottom bar's Start opens it). Not saved.
   const [choosingWorkout, setChoosingWorkout] = useState(false);
+  // The "End session?" question is showing. Not saved.
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
   // Calendar reminders showing in the app right now: [{ key, message }]. Not saved.
   const [eventAlerts, setEventAlerts] = useState([]);
 
@@ -370,7 +373,7 @@ export default function App() {
     setPage("gym");
   }
 
-  // After holding the bottom bar's End: a toast with the sets logged (if any), then the session ends.
+  // After "End session?" → End: a toast with the sets logged (if any), then the session ends.
   // A session whose plan was deleted counts as No plan.
   function endWorkout() {
     const { session } = gymSession;
@@ -378,7 +381,9 @@ export default function App() {
     const n = session.setsLogged;
     if (n > 0) showToast(`${plan ? plan.name : "Gym session"} done — ${n} ${n === 1 ? "set" : "sets"}`);
     gymSession.actions.endSession();
+    setConfirmingEnd(false);
   }
+  const cancelEnd = useCallback(() => setConfirmingEnd(false), []);
 
   return (
     <>
@@ -483,8 +488,17 @@ export default function App() {
         onPage={goToPage}
         sessionActive={gymSession.session.active}
         onStart={startWorkout}
-        onEnd={endWorkout}
+        onEnd={() => setConfirmingEnd(true)}
       />
+      {confirmingEnd && (
+        <ConfirmDialog
+          title="End session?"
+          message="Your logged sets stay saved."
+          confirmLabel="End"
+          onConfirm={endWorkout}
+          onCancel={cancelEnd}
+        />
+      )}
       {reminderOpen && (
         <ReminderModal
           time={state.settings.reminderTime}

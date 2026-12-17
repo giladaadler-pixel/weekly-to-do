@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
-import HoldButton from "./HoldButton.jsx";
 import Switch from "./Switch.jsx";
 import SuccessLabel from "./Success.jsx";
-import { countUp, cssMs, shake } from "../lib/motion.js";
+import { countUp, cssMs, failFields, shake } from "../lib/motion.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,46 +18,6 @@ afterEach(() => {
   vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
-});
-
-const key = (el, type, k, extra = {}) =>
-  act(() => el.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true, ...extra })));
-
-describe("HoldButton", () => {
-  it("confirms after holding Enter or Space, not on a click or a short press", () => {
-    const onConfirm = vi.fn();
-    act(() => root.render(<HoldButton onConfirm={onConfirm} aria-label="Delete">x</HoldButton>));
-    const b = container.querySelector("button");
-    expect(b.getAttribute("aria-description")).toBe("Press and hold to confirm");
-    act(() => b.click());
-    expect(onConfirm).not.toHaveBeenCalled();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    key(b, "keydown", "Enter");
-    expect(b.hasAttribute("data-holding")).toBe(true);
-    act(() => vi.advanceTimersByTime(300));
-    key(b, "keyup", "Enter");
-    expect(b.hasAttribute("data-holding")).toBe(false);
-    expect(b.querySelector(".hold-hint").className).toContain("is-shown");
-    expect(onConfirm).not.toHaveBeenCalled();
-    key(b, "keydown", " ");
-    key(b, "keydown", " ", { repeat: true });
-    act(() => vi.advanceTimersByTime(800));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
-  });
-
-  it("cancels when the finger slides off", () => {
-    const onConfirm = vi.fn();
-    act(() => root.render(<HoldButton onConfirm={onConfirm}>x</HoldButton>));
-    const b = container.querySelector("button");
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    act(() => b.dispatchEvent(new Event("pointerdown", { bubbles: true })));
-    act(() => b.dispatchEvent(new Event("pointerout", { bubbles: true })));
-    act(() => b.dispatchEvent(new Event("pointerleave", { bubbles: false })));
-    act(() => vi.advanceTimersByTime(1000));
-    expect(onConfirm).not.toHaveBeenCalled();
-    // Sliding off shows no hint (only letting go on the button does).
-    expect(b.querySelector(".hold-hint").className).not.toContain("is-shown");
-  });
 });
 
 describe("Switch", () => {
@@ -84,10 +43,23 @@ describe("SuccessLabel", () => {
 });
 
 describe("motion helpers", () => {
-  it("shake adds the shake class", () => {
+  it("shake adds the shake class, and replays on every call", () => {
     const el = document.createElement("input");
     shake(el);
     expect(el.classList.contains("fx-shake")).toBe(true);
+    const remove = vi.spyOn(el.classList, "remove");
+    shake(el);
+    expect(remove).toHaveBeenCalledWith("fx-shake");
+    expect(el.classList.contains("fx-shake")).toBe(true);
+  });
+
+  it("failFields shakes every field and focuses the first", () => {
+    const a = document.createElement("input");
+    const b = document.createElement("input");
+    container.append(a, b);
+    failFields(false, a, null, b);
+    expect(a.classList.contains("fx-shake") && b.classList.contains("fx-shake")).toBe(true);
+    expect(document.activeElement).toBe(a);
   });
 
   it("countUp lands on the final number", () => {

@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { dayLabel, formatShort } from "../lib/dates.js";
 import { recordIds } from "../lib/gym.js";
 import { groupWorkouts, loadView, saveView } from "../lib/workouts.js";
 import Icon from "./Icons.jsx";
-import HoldButton from "./HoldButton.jsx";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 
 
 // The shared-element name the tapped card and the detail view swap.
@@ -103,8 +103,12 @@ export default function WorkoutHistory({ gym, gymActions }) {
   );
 }
 
+// Each set's ✕ asks "Delete this set?" first.
 function WorkoutDetail({ workout, logs, gymActions, onBack }) {
   const records = recordIds(logs);
+  // The set waiting on "Delete this set?", or null.
+  const [deleting, setDeleting] = useState(null);
+  const cancelDelete = useCallback(() => setDeleting(null), []);
   return (
     <section className="panel workout-detail" style={{ viewTransitionName: MORPH }} aria-labelledby="workout-detail">
       <div className="workout-detail-head">
@@ -132,18 +136,32 @@ function WorkoutDetail({ workout, logs, gymActions, onBack }) {
                   {l.weight} × {l.reps}
                 </span>
                 {records.has(l.id) && <span className="pr-tag num">PR</span>}
-                <HoldButton
+                <button
+                  type="button"
                   className="square-button small set-delete"
-                  onConfirm={() => gymActions.removeLog(l.id)}
+                  onClick={() => setDeleting(l)}
                   aria-label={`Remove ${l.lift} ${l.weight} × ${l.reps}`}
                 >
                   <Icon name="close" size={14} />
-                </HoldButton>
+                </button>
               </li>
             ))}
           </ol>
         </div>
       ))}
+      {deleting && (
+        <ConfirmDialog
+          title="Delete this set?"
+          message={`${deleting.lift} ${deleting.weight} × ${deleting.reps}`}
+          confirmLabel="Delete"
+          danger
+          onConfirm={() => {
+            gymActions.removeLog(deleting.id);
+            setDeleting(null);
+          }}
+          onCancel={cancelDelete}
+        />
+      )}
     </section>
   );
 }

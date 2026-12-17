@@ -5,7 +5,7 @@ import RestTimer from "./RestTimer.jsx";
 import Reveal from "./Reveal.jsx";
 import LiftField, { OTHER, resolveLift, useLiftChoice } from "./LiftField.jsx";
 import SuccessLabel, { useSuccess } from "./Success.jsx";
-import { prPop, shake } from "../lib/motion.js";
+import { failFields, prPop } from "../lib/motion.js";
 
 // Picked instead of a plan exercise to show the Lift dropdown.
 const OTHER_EXERCISE = "__other_exercise__";
@@ -62,7 +62,7 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
       setMessage("Enter a weight and reps first.");
       setPr(null);
       setBadFields(true);
-      shake([...e.currentTarget.querySelectorAll(".stepper-row input")]);
+      failFields([...e.currentTarget.querySelectorAll(".stepper-row input")]);
       return;
     }
     const isPr = Number(weight) > before;
@@ -84,7 +84,7 @@ export default function GymWorkout({ gym, todayIso, options, plan, gymActions, g
   return (
     <div className="gym-workout">
       <div className="gym-focus">
-        <form className="panel glow-panel log-form gym-log" onSubmit={logSet}>
+        <form noValidate className="panel glow-panel log-form gym-log" onSubmit={logSet}>
           <h2 className="gym-log-title">Log a set</h2>
           {planExercises && (
             <div className="plan-exercises" role="group" aria-label={`${plan.name} exercises`}>
